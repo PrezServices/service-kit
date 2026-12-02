@@ -1,3 +1,180 @@
-# service-kit
+# @prez.services/service-kit
 
-Kit for Cloudflare Worker services, published as `@prez.services/service-kit`.
+The kit a Cloudflare Worker service is built on, as an npm package.
+
+It has two parts:
+
+- Modules a service imports: the ports and adapters for D1, Postgres and memory, the event outbox
+  and inbox, the queue consumers, the route and schema builders, and the logger.
+- The `service-kit` command, which runs the gates and the operator tools that go with those
+  modules: the layering check, the contract and fixture checks, the schema drift check, the
+  migration check, the smoke of the built Worker, and the commands that set a service up and rotate
+  its keys.
+
+The package ships built JavaScript and type declarations. It is ESM only.
+
+## Install
+
+```sh
+pnpm add --save-exact @prez.services/service-kit
+pnpm add --save-exact zod drizzle-orm
+pnpm add --save-dev --save-exact drizzle-kit vite wrangler
+```
+
+Node 26.13.1 or later. The `service-kit` command loads your `kit.config.ts` as it is, so Node must
+strip its types, and the file may use only syntax that Node can strip.
+
+The peer dependencies are pinned to the exact versions the kit is tested with. Install those.
+
+| Peer          | Version | Needed by                                                                       |
+| ------------- | ------- | ------------------------------------------------------------------------------- |
+| `zod`         | 4.6.7   | everything                                                                      |
+| `drizzle-orm` | 0.45.4  | everything                                                                      |
+| `drizzle-kit` | 0.31.11 | `db-drift` (optional)                                                           |
+| `vite`        | 8.3.8   | `serve-memory` and the build that `smoke` runs (optional)                       |
+| `wrangler`    | 4.168.0 | `smoke`, `bootstrap`, `migrate`, `check-queues`, `admin`, `rotate-contract-key` (optional) |
+
+## The `service-kit` command
+
+```sh
+pnpm exec service-kit --help
+pnpm exec service-kit <command> [options]
+```
+
+A command runs in the service whose `kit.config.ts` is nearest, at or above the folder you run it
+from. Outside a service it exits with 2 and says so. A command exits with 0 when it passes, 1 when
+its check fails, and 2 when the command line is wrong. `service-kit <command> --help` shows the
+options of one command.
+
+| Command                | What it does                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `boundaries`           | Fails on an import the layering rules forbid, in `src` and `contract`.               |
+| `contract`             | `generate` or `check` the files of `contract/` that are built from `kit.config.ts`.  |
+| `contracts`            | `check` or `live`: holds the events the service reads and serves to the registry.    |
+| `check-fixtures`       | Fails unless each event fixture matches the published schema of its type and version.|
+| `check-queues`         | Fails unless the queue of each subscriber exists in the Cloudflare account.          |
+| `bindings`             | `check` or `generate` the producer bindings and `subscriptions.json` from the registry. |
+| `db-drift`             | Fails when the Drizzle schemas and `migrations/d1` or `migrations/pg` disagree.      |
+| `migration-gate`       | Fails on a migration file that git history holds and that has changed.               |
+| `portable-sql`         | Fails on SQL that SQLite has and Postgres does not.                                  |
+| `schema-parity`        | Fails when a `schema.pg.ts` is not the mirror of the `schema.ts` beside it.          |
+| `secrets-check`        | Fails when the secrets the Worker reads, `secrets.json`, `wrangler.jsonc` and the README disagree. |
+| `smoke`                | Builds the Worker, runs it with `wrangler dev` and calls every route of the API table. |
+| `mutation`             | Runs StrykerJS on the domain files this branch changed.                              |
+| `bootstrap`            | Creates the D1 database, queues, ids and generated secrets a service needs, once.    |
+| `migrate`              | Applies `migrations/d1` to the D1 database, locally or with `--remote`.              |
+| `admin`                | `keys create`, `revoke` or `list`: the operator's tool for API keys.                 |
+| `rotate-contract-key`  | Writes a new `CONTRACT_READ_KEY` to every registered service and its repository.     |
+| `refuse-unbootstrapped`| Fails when `wrangler.jsonc` still holds the template's placeholder ids.              |
+| `smoke-deployment`     | Calls `GET /health` on the Worker a deploy just published, for its version.          |
+| `serve-memory`         | Serves the app over the memory adapters on a real socket, to drive it with `curl`.   |
+
+The table is in `src/cli/commands.ts` of this repository, and `--help` prints it.
+
+## Import paths
+
+The package has no root export. Each module has its own path, and a path that is not listed in the
+`exports` of `package.json` cannot be imported.
+
+| Path                                     | What is there                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| `@prez.services/service-kit/core/<name>` | The runtime modules, such as `core/ports`, `core/outbox`, `core/relay`, `core/handle` and `core/result`. |
+| `.../core/d1/<name>`                     | The D1 adapters and the Drizzle schemas of the kit's own tables (`core/d1/schema`, `core/d1/schema.pg`). |
+| `.../core/memory/<name>`                 | The memory adapters.                                                 |
+| `.../core/postgres/<name>`               | The Postgres adapters.                                               |
+| `.../core/workers/<name>`                | The Worker entry points: queue consumers, the feed and snapshot readers, the rate limiter. |
+| `.../core/zod/<name>`                    | The route, schema, contract and OpenAPI builders.                    |
+| `.../core/log/<name>`                    | The structured logger.                                               |
+| `.../lib/kit-config`                     | `KitConfig`, `RegistryConfig` and `loadKitConfig`.                   |
+| `.../lib/<name>`                         | The other library modules a service's own tests and tools use: `binding-drift`, `boundary-rules`, `bootstrap-steps`, `cruise`, `permission-denied`, `published-contract`, `secrets-manifest`, `smoke-check`, `worker-ids`, `workers-paid-required` and `wrangler-port`. |
+| `.../gates/check-fixtures`, `.../gates/contract`, `.../gates/contracts`, `.../ops/bindings` | The gates and the command that a service's own scripts import. Every other gate runs through `service-kit`. |
+| `.../lint/no-strict-event-readers.grit`  | A Biome plugin: no `z.strictObject` or `.strict()` in the schemas that read an event. |
+
+Types come with each path. A module of the kit that a service extends, such as `core/ports`, is
+extended by augmenting its path:
+
+```ts
+declare module "@prez.services/service-kit/core/ports" {
+  // ...
+}
+```
+
+## What `kit.config.ts` exports
+
+`kit.config.ts` at the root of the service exports `kitConfig`. Only the `service-kit` command
+loads it; Worker code never does.
+
+```ts
+import type { KitConfig } from "@prez.services/service-kit/lib/kit-config";
+
+export const kitConfig = {
+  api: { /* the route table, the error table and the OpenAPI info */ },
+  events: { /* title, schemas, versions, older, publishedFolder */ },
+  smoke: { /* secrets, scenario */ },
+  registry: { repository: "your-org/registry", owner: "your-org" },
+} satisfies KitConfig;
+```
+
+| Field                 | What it holds                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `api`                 | The route table that the app, the client and the OpenAPI file read. It must have `health` and `contract` routes. |
+| `events`              | The title and schemas of the events the service publishes, every served version of each, how to derive an older version from the newest, and the folder `contract` writes the published files to. |
+| `smoke`               | The secrets written to the built Worker's `.dev.vars`, and the scenario that checks the service's own routes. |
+| `registry.repository` | The GitHub repository that holds the registry's `services.json`, as `owner/name`.       |
+| `registry.owner`      | The GitHub owner of the services' repositories. `rotate-contract-key` writes each service's secret to `owner/<service>`. |
+
+`registry` has no default. A `kit.config.ts` without it, or with a value that is not a GitHub name,
+makes every command that loads the config fail with a message that says which field is wrong.
+
+## What the package ships and what a service keeps
+
+The package ships:
+
+- the runtime modules under `core/`;
+- the schemas of the kit's own tables, which the service's Drizzle configs name;
+- the `service-kit` command and the gates and operator tools it runs;
+- the dependency-cruiser rules for the kit's layers, through `boundaries`;
+- the Biome plugin under `lint/`.
+
+A service keeps, at fixed places under its root, the files that describe it:
+
+- `kit.config.ts`, `wrangler.jsonc`, `secrets.json` and `subscriptions.json`;
+- `src/` with its domain, adapters and runtime wiring, and `contract/` with its public contract;
+- `drizzle.config.ts`, `drizzle.pg.config.ts`, and the `migrations/d1` and `migrations/pg` folders
+  that hold the SQL, including the SQL for the kit's tables;
+- `.dependency-cruiser.mjs`, `biome.json`, `knip.json`, `stryker.config.json` and
+  `vitest.config.ts`, with the rules and settings of its own;
+- its tests, including `tests/smoke/wrangler.jsonc` for the smoke caller.
+
+No module of the package works out a root from where it is installed. The command finds the root
+once and hands it to each gate.
+
+## Upgrade
+
+1. Change the version of `@prez.services/service-kit` and of each peer in `package.json` to the ones
+   in the new release, and run `pnpm install`.
+2. Run `pnpm exec service-kit db-drift`. A release that changes a table of the kit fails it, and
+   the failure prints the migration that Drizzle would write. Generate that migration with the
+   service's own `drizzle-kit` scripts, and commit it with the upgrade.
+3. Run `pnpm exec service-kit boundaries`, `contract check` and `schema-parity`, then the service's
+   tests. A new rule or a changed contract shows up there.
+
+Each release is built from a `v<version>` tag by GitHub Actions and published with npm provenance.
+
+## Develop
+
+```sh
+make install   # pnpm install
+make verify    # lint, type check, boundaries, knip, tests, build and the pack test
+make formal    # the TLA+ models, with TLC; needs Java
+make mutation  # StrykerJS on the gated files
+```
+
+`make verify` ends with a pack test. It builds the package, packs it, installs the tarball with its
+peers in a folder outside the repository, imports every exported path from plain Node, type-checks
+a consumer file under a strict `tsconfig.json`, runs the installed `service-kit --help`, and runs
+`publint` and `@arethetypeswrong/cli` on the tarball.
+
+## Licence
+
+MIT. See `LICENSE`.
