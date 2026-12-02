@@ -297,17 +297,34 @@ const exportsOf = async (files: readonly string[], kit: unknown): Promise<unknow
   ...(await Promise.all(files.map((file) => load(file)))).flatMap((module) => valuesOf(module)),
 ];
 
+/** The modules that export the kit's own tables, for SQLite and for the Postgres mirror. */
+export interface KitTables {
+  readonly sqlite: unknown;
+  readonly postgres: unknown;
+}
+
+/** The kit's tables as this package ships them. */
+export const shippedTables: KitTables = { sqlite: kitSqlite, postgres: kitPostgres };
+
 export interface Io {
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
 }
 
-/** Compares the schemas under `root`, says what it found through `io`, and returns the exit code. */
-export const main = async (root: string, io: Io): Promise<number> => {
-  const sqlite = (await exportsOf(schemaFiles(root, "schema.ts"), kitSqlite))
+/**
+ * Compares the schemas under `root` with the kit's tables, says what it found through `io`, and returns
+ * the exit code. `kit` is the kit's own tables, which are the ones this package ships unless a test
+ * hands in others.
+ */
+export const main = async (
+  root: string,
+  io: Io,
+  kit: KitTables = shippedTables,
+): Promise<number> => {
+  const sqlite = (await exportsOf(schemaFiles(root, "schema.ts"), kit.sqlite))
     .filter((value) => is(value, SQLiteTable))
     .map((table) => shapeOfSqlite(table));
-  const postgres = (await exportsOf(schemaFiles(root, "schema.pg.ts"), kitPostgres))
+  const postgres = (await exportsOf(schemaFiles(root, "schema.pg.ts"), kit.postgres))
     .filter((value) => is(value, PgTable))
     .map((table) => shapeOfPostgres(table));
   const found = differences(sqlite, postgres);
