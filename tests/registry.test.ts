@@ -42,7 +42,7 @@ describe("parseRegistry", () => {
       services: [
         {
           name: "calendar",
-          owner: "andres",
+          owner: "ana",
           urls: { staging: "x", production: "https://a.example.com" },
         },
       ],
