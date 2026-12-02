@@ -1,0 +1,73 @@
+name: Release
+
+# Publishes the package to npm when a version tag is pushed. It signs in to npm with the workflow's
+# OpenID Connect token (npm trusted publishing), so the repository holds no npm token. npm records a
+# provenance statement for each version that links it to the commit and workflow that built it.
+#
+# Before the first release, on npmjs.com, the package @prez.services/service-kit must name this
+# repository and this workflow file as a trusted publisher, with publishing with `npm publish`
+# allowed. See https://docs.npmjs.com/trusted-publishers/.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      # Lets the job ask GitHub for the OpenID Connect token that npm accepts in place of a token.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # The tag names the version that is published. A tag that disagrees with package.json would
+      # publish one version under the name of another, and the tag cannot be moved after npm has it.
+      - name: Check the tag against package.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$version" ]; then
+            echo "The tag is $TAG and package.json says $version." >&2
+            exit 1
+          fi
+
+      # Trusted publishing needs npm 11.5.1 or later. The one that comes with the pinned Node is newer.
+      - name: Check the npm version
+        run: |
+          node -e '
+            const [major, minor, patch] = process.argv[1].split(".").map(Number);
+            if (major < 11 || (major === 11 && (minor < 5 || (minor === 5 && patch < 1)))) {
+              console.error(`npm ${process.argv[1]} cannot publish with trusted publishing; it needs 11.5.1 or later.`);
+              process.exit(1);
+            }
+          ' "$(npm --version)"
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: make verify
+
+      # `make verify` leaves dist/ built from this checkout. npm publish packs the package folder.
+      - run: npm publish --provenance --access public
