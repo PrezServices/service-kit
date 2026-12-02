@@ -292,6 +292,19 @@ describe("the D1 unit of work", () => {
     expect(await storedEvents()).toEqual([]);
   });
 
+  it("refuses a write of another store even when it carries statements, and runs none of them", async () => {
+    const foreign = {
+      store: "postgres",
+      statements: [database.insert(items).values(row(1))],
+      read: () => "ran",
+    } as const;
+    await expect(unitOfWork.commit(foreign, [{ id: idOf(1), seq: 1 }])).rejects.toThrow(
+      "A D1 unit of work cannot commit a write of the postgres store.",
+    );
+    expect(await storedItems()).toEqual([]);
+    expect(await storedEvents()).toEqual([]);
+  });
+
   it("refuses a write that claims to be D1 and has no statements", async () => {
     await expect(unitOfWork.commit({ store: "d1" }, [])).rejects.toThrow(
       "A D1 unit of work cannot commit a write of the d1 store.",
@@ -318,12 +331,16 @@ describe("the rows a D1 statement answers", () => {
   });
 });
 
+const readOne = () => 1;
+const nothingFirst = () => Promise.resolve();
+const alwaysOpen = () => sql`1 = 1`;
+
 describe("a D1 write", () => {
   it("is made for the D1 store and keeps every part it was given", () => {
     const statements = [database.insert(items).values(row(1))] as const;
-    const read = () => 1;
-    const before = () => Promise.resolve();
-    const gate = () => sql`1 = 1`;
+    const read = readOne;
+    const before = nothingFirst;
+    const gate = alwaysOpen;
     const after = [database.select().from(items)] as const;
     const write = d1Write({ statements, read, before, gate, after });
     expect(write).toEqual({ store: "d1", statements, read, before, gate, after });

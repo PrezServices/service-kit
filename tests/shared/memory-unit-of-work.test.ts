@@ -136,6 +136,23 @@ describe("the memory unit of work", () => {
     expect(outbox.all()).toEqual([]);
   });
 
+  it("refuses a write of another store even when it carries a plan, and runs nothing of it", async () => {
+    const { outbox, unitOfWork } = build();
+    const steps: string[] = [];
+    const planned = {
+      store: "d1",
+      plan: () => {
+        steps.push("plan");
+        return { value: 1, stands: true, keep: () => steps.push("keep") };
+      },
+    } as const;
+    await expect(unitOfWork.commit(planned, [{ seq: 1 }])).rejects.toThrow(
+      "A memory unit of work cannot commit a write of the d1 store.",
+    );
+    expect(steps).toEqual([]);
+    expect(outbox.all()).toEqual([]);
+  });
+
   it("refuses a write that claims to be memory and has no plan", async () => {
     const { unitOfWork } = build();
     await expect(unitOfWork.commit({ store: "memory" }, [])).rejects.toThrow(
@@ -144,9 +161,10 @@ describe("the memory unit of work", () => {
   });
 });
 
+const standingPlan = () => ({ value: 1, stands: true, keep: () => undefined });
+
 describe("a memory write", () => {
   it("is made for the memory store and holds the plan it was given", () => {
-    const plan = () => ({ value: 1, stands: true, keep: () => undefined });
-    expect(memoryWrite(plan)).toEqual({ store: "memory", plan });
+    expect(memoryWrite(standingPlan)).toEqual({ store: "memory", plan: standingPlan });
   });
 });

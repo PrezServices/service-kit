@@ -324,26 +324,26 @@ describe("the event fixtures check, on a broken fixture", () => {
   });
 });
 
-describe("the check-fixtures command, as a process", () => {
-  /** A service folder: `files` as `project` writes them, and a `kit.config.ts` naming the published folder. */
-  const service = async (
-    files: Readonly<Record<string, string | null>>,
-    folder = publishedFolder,
-  ): Promise<string> => {
-    const root = fileURLToPath(await project(files));
-    await writeFile(
-      join(root, "kit.config.ts"),
-      `export const kitConfig = {
-  api: {},
-  events: { schemas: {}, publishedFolder: ${JSON.stringify(folder)} },
-  smoke: {},
-  registry: { repository: "acme/registry", owner: "acme" },
+/** A service folder: `files` as `project` writes them, and a `kit.config.ts` naming the published folder. */
+const service = async (
+  files: Readonly<Record<string, string | null>>,
+  folder = publishedFolder,
+): Promise<string> => {
+  const root = fileURLToPath(await project(files));
+  await writeFile(
+    join(root, "kit.config.ts"),
+    `export const kitConfig = {
+api: {},
+events: { schemas: {}, publishedFolder: ${JSON.stringify(folder)} },
+smoke: {},
+registry: { repository: "acme/registry", owner: "acme" },
 };
 `,
-    );
-    return root;
-  };
+  );
+  return root;
+};
 
+describe("the check-fixtures command, as a process", () => {
   it("passes over the fixtures of the service it runs in, and says how many it checked", async () => {
     const root = await service(fixture("item-created.json", created));
     const run = serviceKit("check-fixtures", [], { cwd: root });
