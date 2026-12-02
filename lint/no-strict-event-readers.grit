@@ -1,0 +1,10 @@
+language js
+
+// no-strict-event-readers: a reader of an event ignores the fields it does not know, because the
+// publisher may add a field without a new version. z.strictObject( and .strict() refuse such a field.
+or {
+  `$zod.strictObject($fields)`,
+  `$schema.strict()`
+} as $call where {
+  register_diagnostic(span=$call, message="no-strict-event-readers: a reader of an event must ignore a field it does not know, because the publisher may add a field without a new version. Use z.object, not z.strictObject or .strict().", severity="error")
+}

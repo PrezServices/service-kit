@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/cli/main.ts", "src/core/**/*.ts", "tests/**/*.test.ts", "scripts/*.ts"],
+  "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
+  "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
+}
