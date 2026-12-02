@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "smoke-caller",
+  "main": "caller.ts",
+  "compatibility_date": "2026-10-01",
+  "services": [
+    {
+      "binding": "INTERNAL",
+      "service": "example-service",
+      "entrypoint": "Internal",
+      "props": { "caller": "smoke" }
+    },
+    { "binding": "PUBLIC", "service": "example-service" }
+  ]
+}

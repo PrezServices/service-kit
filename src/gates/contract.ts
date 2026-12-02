@@ -78,7 +78,7 @@ const readSubscriptions = async (root: URL): Promise<Result<SubscriptionsFile, s
  * `generate` writes `contract/generated/` and `contract/published/` from the contract, and writes
  * nothing when any of it is refused. `check` fails when a written file differs from a fresh
  * generation, when a published event version changed in a way its readers cannot take, when a type
- * serves versions the window does not allow (see `kit/core/event-versions.ts`), and when
+ * serves versions the window does not allow (see `core/event-versions.ts`), and when
  * `subscriptions.json` sends an event type the service does not publish. `root` is the package,
  * and `config` is what its `kit.config.ts` says about its API and events.
  * A file that cannot be built is refused by name, and the others are still checked.

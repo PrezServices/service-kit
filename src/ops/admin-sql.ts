@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { StoredApiKey } from "../core/api-keys.ts";
 
 /**
- * The SQL `kit/ops/admin` sends to `wrangler d1 execute`. A command line carries no bound
+ * The SQL `service-kit admin` sends to `wrangler d1 execute`. A command line carries no bound
  * parameters, so every value goes into the statement as a `literal`, which keeps a key name from
  * being read as SQL and from being changed on the way.
  */

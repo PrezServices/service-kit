@@ -12,17 +12,17 @@ const subscriberName = name.filter((candidate) => !candidate.endsWith(deadLetter
 
 describe("queueNameFor", () => {
   it("is <publisher>-to-<subscriber>", () => {
-    expect(queueNameFor("example-service", "booking")).toBe("example-service-to-booking");
+    expect(queueNameFor("example-service", "calendar")).toBe("example-service-to-calendar");
   });
 });
 
 describe("isDeadLetterQueue", () => {
   it.each([
-    ["example-service-to-booking-dlq", true],
-    ["example-service-to-booking", false],
+    ["example-service-to-calendar-dlq", true],
+    ["example-service-to-calendar", false],
     ["-dlq", true],
     ["dlq", false],
-    ["example-service-to-dlq-booking", false],
+    ["example-service-to-dlq-calendar", false],
   ])("says %s is a dead letter queue: %s", (queue, expected) => {
     expect(isDeadLetterQueue(queue)).toBe(expected);
   });
@@ -30,27 +30,27 @@ describe("isDeadLetterQueue", () => {
 
 describe("subscriberOfQueue", () => {
   it.each([
-    ["example-service", "example-service-to-booking", "booking"],
-    ["example-service", "example-service-to-booking-core", "booking-core"],
+    ["example-service", "example-service-to-calendar", "calendar"],
+    ["example-service", "example-service-to-calendar-core", "calendar-core"],
     ["a", "a-to-b-to-c", "b-to-c"],
   ])("gives the subscriber of %s's queue %s: %s", (publisher, queue, subscriber) => {
     expect(subscriberOfQueue(publisher, queue)).toBe(subscriber);
   });
 
   it.each([
-    ["a queue of another publisher", "example-service", "ledger-to-booking"],
+    ["a queue of another publisher", "example-service", "ledger-to-calendar"],
     [
       "a name that only starts like the publisher's",
       "example-service",
-      "example-service-too-booking",
+      "example-service-too-calendar",
     ],
     ["a queue with no subscriber", "example-service", "example-service-to-"],
     ["the publisher's name alone", "example-service", "example-service"],
-    ["a dead letter queue", "example-service", "example-service-to-booking-dlq"],
+    ["a dead letter queue", "example-service", "example-service-to-calendar-dlq"],
     [
       "a queue the publisher's name is in the middle of",
       "example-service",
-      "x-example-service-to-booking",
+      "x-example-service-to-calendar",
     ],
   ])("gives none for %s", (_label, publisher, queue) => {
     expect(subscriberOfQueue(publisher, queue)).toBeUndefined();

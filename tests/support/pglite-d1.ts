@@ -14,7 +14,7 @@ import { inOrder } from "./in-order.ts";
  * for each. It does not write `?1` or `:name`, so those are not handled.
  *
  * What it does not translate, because production SQL is meant to run on both without it: `INSERT OR
- * IGNORE`, `rowid`, `changes()`, date functions, `->>` and the rest of what `kit/gates/portable-sql.ts`
+ * IGNORE`, `rowid`, `changes()`, date functions, `->>` and the rest of what `service-kit portable-sql`
  * refuses. A statement that uses one fails here with Postgres's own error, which is the point.
  *
  * Its results are shaped like D1's: when two columns share a name, the later one wins in an object,

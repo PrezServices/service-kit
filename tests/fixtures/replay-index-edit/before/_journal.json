@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1794612022015,
+      "tag": "0000_tenant_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794612022292,
+      "tag": "0001_seed_tenant",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794639234323,
+      "tag": "0002_send_api",
+      "breakpoints": true
+    }
+  ]
+}
