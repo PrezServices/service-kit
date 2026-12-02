@@ -7,17 +7,21 @@ import { createD1ApiKeys } from "../../src/core/d1/api-keys.ts";
 import type { Database } from "../../src/core/d1/database.ts";
 import { createD1DeadLetters } from "../../src/core/d1/dead-letters.ts";
 import { createD1Inbox } from "../../src/core/d1/inbox.ts";
-import { createD1Outbox } from "../../src/core/d1/outbox.ts";
+import { createD1Outbox, feedHead } from "../../src/core/d1/outbox.ts";
 import { apiKeys, deadLetters, inbox, webhookLog } from "../../src/core/d1/schema.ts";
 import { createD1WebhookLog } from "../../src/core/d1/webhook-log.ts";
 import { createIds, systemRandomBytes } from "../../src/core/ids.ts";
+import type { EventDraft } from "../../src/core/outbox.ts";
 import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
 import { apiKeysSuite } from "../ports/api-keys.suite.ts";
 import { deadLettersSuite } from "../ports/dead-letters.suite.ts";
+import { deliverySuite } from "../ports/delivery.suite.ts";
+import { eventFeedSuite } from "../ports/event-feed.suite.ts";
+import { feedWindowSuite } from "../ports/feed-window.suite.ts";
 import { inboxSuite } from "../ports/inbox.suite.ts";
 import { versionsSuite } from "../ports/versions.suite.ts";
 import { webhookLogSuite } from "../ports/webhook-log.suite.ts";
-import { testSource } from "./outbox.ts";
+import { testSource, unsubscribed } from "./outbox.ts";
 
 /**
  * What the port suites need that differs between the databases they run against, which is the
@@ -39,6 +43,8 @@ const ProbeRowSchema = z.object({
   email: z.string().nullable(),
   score: z.number().nullable(),
 });
+
+const HeadRowSchema = z.object({ pos: z.number() });
 
 const ids = createIds(systemClock, systemRandomBytes);
 
@@ -65,6 +71,31 @@ export const d1PortSuites = (name: string, { database, probeOrder }: D1SuiteOpti
         .where(eq(apiKeys.keyId, keyId));
     },
   }));
+
+  /** Stores an event the way a repository does: one batch, so the event and its deliveries stand or fall together. */
+  const appendTo = (outbox: ReturnType<typeof createD1Outbox>) => async (event: EventDraft) => {
+    await database.batch([...outbox.insert(event)]);
+  };
+
+  eventFeedSuite(name, () => {
+    const outbox = createD1Outbox(database, unsubscribed);
+    return { feed: outbox, append: appendTo(outbox) };
+  });
+
+  deliverySuite(name, (subscriptions) => {
+    const outbox = createD1Outbox(database, { source: testSource, subscriptions });
+    return { deliveries: outbox, append: appendTo(outbox) };
+  });
+
+  feedWindowSuite(name, (subscriptions) => {
+    const outbox = createD1Outbox(database, { source: testSource, subscriptions });
+    return {
+      append: appendTo(outbox),
+      feed: outbox,
+      deliveries: outbox,
+      head: async () => HeadRowSchema.parse((await feedHead(database))[0]).pos,
+    };
+  });
 
   versionsSuite(name, (subscriptions, versions) => {
     const outbox = createD1Outbox(database, { source: testSource, subscriptions, versions });

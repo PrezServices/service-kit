@@ -9,12 +9,16 @@ import { createMemoryInbox } from "../../src/core/memory/inbox.ts";
 import { createMemoryOutbox } from "../../src/core/memory/outbox.ts";
 import { createMemoryRateLimit } from "../../src/core/memory/rate-limit.ts";
 import { createMemoryWebhookLog } from "../../src/core/memory/webhook-log.ts";
+import type { EventDraft } from "../../src/core/outbox.ts";
 import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
-import { testSource } from "../support/outbox.ts";
+import { testSource, unsubscribed } from "../support/outbox.ts";
 import { probeProjection } from "../support/probe.ts";
 import { apiKeysSuite } from "./api-keys.suite.ts";
 import { clockSuite } from "./clock.suite.ts";
 import { deadLettersSuite } from "./dead-letters.suite.ts";
+import { deliverySuite } from "./delivery.suite.ts";
+import { eventFeedSuite } from "./event-feed.suite.ts";
+import { feedWindowSuite } from "./feed-window.suite.ts";
 import { idsSuite } from "./ids.suite.ts";
 import { inboxSuite } from "./inbox.suite.ts";
 import { rateLimitSuite } from "./rate-limit.suite.ts";
@@ -47,6 +51,32 @@ apiKeysSuite("memory", () => {
       memory.revoke(keyId);
       return Promise.resolve();
     },
+  };
+});
+
+/** Stores an event into a memory outbox the way a repository does, one step that cannot be half done. */
+const appendTo = (outbox: ReturnType<typeof createMemoryOutbox>) => (event: EventDraft) =>
+  Promise.resolve().then(() => {
+    outbox.append(event);
+  });
+
+eventFeedSuite("memory", () => {
+  const outbox = createMemoryOutbox(unsubscribed);
+  return { feed: outbox, append: appendTo(outbox) };
+});
+
+deliverySuite("memory", (subscriptions) => {
+  const outbox = createMemoryOutbox({ source: testSource, subscriptions });
+  return { deliveries: outbox, append: appendTo(outbox) };
+});
+
+feedWindowSuite("memory", (subscriptions) => {
+  const outbox = createMemoryOutbox({ source: testSource, subscriptions });
+  return {
+    append: appendTo(outbox),
+    feed: outbox,
+    deliveries: outbox,
+    head: () => Promise.resolve(outbox.head()),
   };
 });
 
