@@ -8,7 +8,8 @@ import {
   withDatabase,
   withNamespaces,
 } from "../src/lib/worker-ids.ts";
-import { type Io, main, refusals } from "../src/ops/refuse-unbootstrapped.ts";
+import { type Io, main, refusals, run as runRefuse } from "../src/ops/refuse-unbootstrapped.ts";
+import { capturedSync } from "./support/capture.ts";
 import { serviceFolder, serviceKit } from "./support/cli.ts";
 import { fixtureConfig } from "./support/fixture-config.ts";
 
@@ -281,5 +282,31 @@ describe("service-kit refuse-unbootstrapped", () => {
     expect(ran.status).toBe(2);
     expect(ran.stdout).toBe("");
     expect(ran.stderr).toContain("Usage: service-kit refuse-unbootstrapped");
+  });
+});
+
+describe("the refuse-unbootstrapped run, as the CLI calls it", () => {
+  it("reads the wrangler.jsonc of the root it is given, and says ok on stdout", () => {
+    expect(capturedSync(() => runRefuse([], service(bootstrapped)))).toEqual({
+      code: 0,
+      stdout: "refuse-unbootstrapped: ok\n",
+      stderr: "",
+    });
+  });
+
+  it("reads the folder --root names over the root it is given", () => {
+    expect(
+      capturedSync(() => runRefuse(["--root", service(bootstrapped)], service(template))),
+    ).toEqual({ code: 0, stdout: "refuse-unbootstrapped: ok\n", stderr: "" });
+  });
+
+  it("names each refusal on stderr, and returns 1, for the placeholders of the template", () => {
+    const ran = capturedSync(() => runRefuse([], service(template)));
+    expect(ran.code).toBe(1);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain(
+      `refuse-unbootstrapped: The D1 database DB still has the database_id placeholder ${placeholderDatabaseId}.\n`,
+    );
+    expect(ran.stderr).toContain("refuse-unbootstrapped: FAIL (2 refused).");
   });
 });

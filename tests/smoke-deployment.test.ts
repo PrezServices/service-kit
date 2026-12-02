@@ -15,10 +15,12 @@ import {
   paceFrom,
   type Reply,
   readDeployed,
+  run as runSmokeDeployment,
   smoke,
   urlOf,
   waitForHealth,
 } from "../src/ops/smoke-deployment.ts";
+import { captured } from "./support/capture.ts";
 import { cliMain, serviceFolder } from "./support/cli.ts";
 
 /** One line of what `wrangler deploy` appends to the file named by WRANGLER_OUTPUT_FILE_PATH. */
@@ -929,5 +931,54 @@ describe("main", () => {
       main(["--output", "out.ndjson", "--pause-ms", "0", "--attempts", "2"], {}, world.io),
     ).resolves.toBe(0);
     expect(world.run.sleeps).toEqual([0]);
+  });
+});
+
+describe("the smoke-deployment run, as the CLI calls it", () => {
+  it("calls the address, and says on stdout the version that runs there", async () => {
+    const worker = await serve([ok("v-1")]);
+    const ran = await captured(() =>
+      runSmokeDeployment(["--output", written("v-1"), "--url", worker.url, ...quick]),
+    );
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toContain(`${worker.url} runs version v-1\n`);
+    expect(ran.stderr).toBe("");
+    expect(worker.calls()).toBe(1);
+  });
+
+  it("reads the output file the environment of the process names", async () => {
+    const worker = await serve([ok("v-1")]);
+    vi.stubEnv("WRANGLER_OUTPUT_FILE_PATH", written("v-1"));
+    const ran = await captured(() => runSmokeDeployment(["--url", worker.url, ...quick]));
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toContain(`${worker.url} runs version v-1\n`);
+  });
+
+  it("says on stderr, naming the file, that it cannot be read, and returns 1", async () => {
+    const ran = await captured(() =>
+      runSmokeDeployment(["--output", join(tmpdir(), "no-such-wrangler-output.ndjson")]),
+    );
+    expect(ran.code).toBe(1);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toMatch(
+      /^smoke-deployment: .*no-such-wrangler-output\.ndjson could not be read: .*ENOENT/u,
+    );
+  });
+
+  it("names the version it expected on stderr when the Worker keeps reporting another", async () => {
+    const worker = await serve([ok("v-0")]);
+    const ran = await captured(() =>
+      runSmokeDeployment(["--output", written("v-1"), "--url", worker.url, ...quick]),
+    );
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).toContain("v-1");
+    expect(ran.stderr).toContain("v-0");
+  });
+
+  it("prints its usage for --help", async () => {
+    const ran = await captured(() => runSmokeDeployment(["--help"]));
+    expect(ran.code).toBe(0);
+    expect(ran.stdout).toContain("Usage: service-kit smoke-deployment");
+    expect(ran.stderr).toBe("");
   });
 });
