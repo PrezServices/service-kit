@@ -65,6 +65,15 @@ CREATE TABLE "webhook_log" (
 	"body" text NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "items" (
+	"id" text PRIMARY KEY NOT NULL,
+	"name" text NOT NULL,
+	"state" text NOT NULL,
+	"seq" integer NOT NULL,
+	"created_at" text NOT NULL,
+	"updated_at" text NOT NULL
+);
+--> statement-breakpoint
 CREATE INDEX "deliveries_pending" ON "deliveries" USING btree ("subscriber","event_pos") WHERE "deliveries"."status" <> 'sent';--> statement-breakpoint
 CREATE UNIQUE INDEX "outbox_id_version_unique" ON "outbox" USING btree ("id","version");--> statement-breakpoint
 CREATE UNIQUE INDEX "outbox_subject_unique" ON "outbox" USING btree ("subject_type","subject_id","subject_seq","version");

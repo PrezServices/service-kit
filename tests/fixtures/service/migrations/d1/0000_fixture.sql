@@ -67,3 +67,12 @@ CREATE TABLE `webhook_log` (
 	`signature_ok` integer NOT NULL,
 	`body` text NOT NULL
 );
+--> statement-breakpoint
+CREATE TABLE `items` (
+	`id` text PRIMARY KEY NOT NULL,
+	`name` text NOT NULL,
+	`state` text NOT NULL,
+	`seq` integer NOT NULL,
+	`created_at` text NOT NULL,
+	`updated_at` text NOT NULL
+);
