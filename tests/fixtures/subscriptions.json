@@ -1,0 +1,11 @@
+{
+  "subscriptions": [
+    {
+      "subscriber": "fixture-subscriber",
+      "types": ["example.item.created", "example.item.changed"],
+      "transport": "queue",
+      "binding": "TO_FIXTURE_SUBSCRIBER"
+    }
+  ],
+  "reads": []
+}
