@@ -23,7 +23,7 @@ export const errors = {
   rate_limited: { status: 429, message: "Too many requests. Wait a minute and try again." },
 } as const satisfies Record<ErrorCode, ErrorEntry>;
 
-export const ErrorBody = z.object({
+const ErrorBody = z.object({
   error: z.object({ code: ErrorCodeSchema, message: z.string() }),
 });
 

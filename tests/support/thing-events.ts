@@ -23,7 +23,7 @@ const ulid = (prefix: string, position: number): Ulid =>
   UlidSchema.parse(`${prefix}${position.toString().padStart(22, "0")}`);
 
 /** The id of the thing numbered `position`. */
-export const thingId = (position: number): Ulid => ulid("01JZ", position);
+const thingId = (position: number): Ulid => ulid("01JZ", position);
 
 let eventCount = 0;
 
