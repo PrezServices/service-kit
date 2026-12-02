@@ -22,8 +22,8 @@ sync:
 
 ##@ The gate
 
-.PHONY: verify  ## Lint, type check, knip, tests, build, and the pack test, fastest first
-verify: lint typecheck knip test build pack-test
+.PHONY: verify  ## Lint, type check, boundaries, knip, tests, build, and the pack test, fastest first
+verify: lint typecheck boundaries knip test build pack-test
 
 .PHONY: lint  ## Biome and oxlint, reporting only
 lint:
@@ -41,6 +41,10 @@ format:
 .PHONY: typecheck  ## Type check the sources, the tests and the scripts
 typecheck:
 	$(PNPM) run typecheck
+
+.PHONY: boundaries  ## Read the imports of src/ against .dependency-cruiser.mjs, and fail on each one a rule forbids
+boundaries:
+	$(PNPM) run boundaries
 
 .PHONY: knip  ## Refuse unused files, exports and dependencies
 knip:

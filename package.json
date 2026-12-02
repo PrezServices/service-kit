@@ -106,12 +106,13 @@
     "test": "vitest run",
     "build": "node scripts/build.ts",
     "pack:test": "node scripts/pack-test.ts",
-    "mutate": "stryker run"
+    "mutate": "stryker run",
+    "boundaries": "node scripts/boundaries.ts"
   },
   "dependencies": {
+    "@swc/core": "1.16.22",
     "dependency-cruiser": "18.9.0",
-    "jsonc-parser": "3.3.1",
-    "yaml": "2.9.1"
+    "jsonc-parser": "3.3.1"
   },
   "peerDependencies": {
     "drizzle-kit": "0.31.11",
