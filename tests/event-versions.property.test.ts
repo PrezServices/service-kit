@@ -103,25 +103,29 @@ const joinName = (newest: Json): Json => {
 
 const fixtureOlder: OlderData = { [made]: { 1: joinName } };
 
-const newestMade: Arbitrary<EventDraft> = record({
-  id: stringMatching(ulidPattern).map((id) => UlidSchema.parse(id)),
-  occurredAt: date({
-    min: new Date("2020-01-01T00:00:00.000Z"),
-    max: new Date("2040-01-01T00:00:00.000Z"),
-    noInvalidDate: true,
-  }).map((when) => TimestampSchema.parse(when.toISOString())),
-  subject: record({
-    type: constant("thing"),
+/** The newest event of `made`, whose `first` and `last` are drawn from `parts`. */
+const newestMadeOf = (parts: Arbitrary<string>): Arbitrary<EventDraft> =>
+  record({
     id: stringMatching(ulidPattern).map((id) => UlidSchema.parse(id)),
-    seq: integer({ min: 1, max: 100_000 }),
-  }),
-  data: record({
-    id: stringMatching(ulidPattern),
-    first: string({ minLength: 1 }),
-    last: string({ minLength: 1 }),
-    tags: array(string(), { maxLength: 4 }),
-  }),
-}).map((parts): EventDraft => Object.assign({}, parts, { type: made, version: 2 }));
+    occurredAt: date({
+      min: new Date("2020-01-01T00:00:00.000Z"),
+      max: new Date("2040-01-01T00:00:00.000Z"),
+      noInvalidDate: true,
+    }).map((when) => TimestampSchema.parse(when.toISOString())),
+    subject: record({
+      type: constant("thing"),
+      id: stringMatching(ulidPattern).map((id) => UlidSchema.parse(id)),
+      seq: integer({ min: 1, max: 100_000 }),
+    }),
+    data: record({
+      id: stringMatching(ulidPattern),
+      first: parts,
+      last: parts,
+      tags: array(string(), { maxLength: 4 }),
+    }),
+  }).map((drawn): EventDraft => Object.assign({}, drawn, { type: made, version: 2 }));
+
+const newestMade = newestMadeOf(string({ minLength: 1 }));
 
 describe("the older version of an event a service derives, held to its published schema", () => {
   it("validates for any event of the newest version, as every reader of the older version reads it", () => {
@@ -140,7 +144,8 @@ describe("the older version of an event a service derives, held to its published
             },
           },
         },
-        { [made]: newestMade },
+        // Parts of one character each, so every event joins to two characters, and no run depends on luck.
+        { [made]: newestMadeOf(string({ minLength: 1, maxLength: 1 })) },
       );
     }).toThrow();
   });
