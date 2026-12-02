@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -9,8 +9,9 @@ import type { Json } from "../src/core/outbox.ts";
 import { ContractSchema } from "../src/core/zod/contract.ts";
 import type { EventSchemas } from "../src/core/zod/events-schema.ts";
 import { buildOpenApi } from "../src/core/zod/openapi.ts";
-import { runContract as runWithConfig } from "../src/gates/contract.ts";
+import { run as runContractCommand, runContract as runWithConfig } from "../src/gates/contract.ts";
 import type { KitConfig } from "../src/lib/kit-config.ts";
+import { captured } from "./support/capture.ts";
 import { exampleApi } from "./support/example-api.ts";
 
 /**
@@ -788,4 +789,91 @@ describe("the usage of the contract command", () => {
       expect(run.out).toBe("");
     },
   );
+});
+
+/** A `kit.config.ts` of a service with an API of no routes and events of no types. */
+const emptyConfig = `import { z } from "zod";
+
+export const kitConfig = {
+  api: { routes: {}, errors: {}, errorBody: z.object({}), title: "Empty", version: "1" },
+  events: {
+    title: "Empty events",
+    schemas: {},
+    versions: {},
+    older: {},
+    publishedFolder: "contract/published",
+  },
+  smoke: {},
+  registry: { repository: "acme/registry", owner: "acme" },
+};
+`;
+
+/**
+ * A service folder the command can load: the fixture service's `wrangler.jsonc` and `subscriptions.json`,
+ * the config above, and the project's `node_modules`, where zod is installed.
+ */
+const emptyService = async (): Promise<string> => {
+  const root = await mkdtemp(join(tmpdir(), "contract-command-"));
+  folders.push(root);
+  const fixture = join(import.meta.dirname, "fixtures", "service");
+  await Promise.all(
+    ["wrangler.jsonc", "subscriptions.json"].map((name) =>
+      cp(join(fixture, name), join(root, name)),
+    ),
+  );
+  await writeFile(join(root, "kit.config.ts"), emptyConfig);
+  await symlink(join(import.meta.dirname, "..", "node_modules"), join(root, "node_modules"));
+  return root;
+};
+
+describe("the contract run, as the CLI calls it", () => {
+  const written = [
+    "contract: wrote contract/generated/openapi.json\n",
+    "contract: wrote contract/generated/events.schema.json\n",
+    "contract: wrote contract/generated/contract.json\n",
+  ];
+
+  it("writes the generated files under the root it is given, and says on stdout which", async () => {
+    const root = await emptyService();
+    const ran = await captured(() => runContractCommand(["generate"], root));
+    expect(ran).toEqual({ code: 0, stdout: written.join(""), stderr: "" });
+    expect(new Set(await readdir(join(root, "contract", "generated")))).toEqual(
+      new Set(["openapi.json", "events.schema.json", "contract.json"]),
+    );
+  });
+
+  it("passes a check over what it generated, and says on stdout that each file matches", async () => {
+    const root = await emptyService();
+    await captured(() => runContractCommand(["generate"], root));
+    const ran = await captured(() => runContractCommand(["check"], root));
+    expect(ran.code).toBe(0);
+    expect(ran.stderr).toBe("");
+    expect(ran.stdout).toContain(
+      "contract: contract/generated/openapi.json matches the contract\n",
+    );
+    expect(ran.stdout).toContain(
+      "contract: subscriptions.json sends only events the service publishes\n",
+    );
+  });
+
+  it("fails a check over a changed file, saying so on stderr", async () => {
+    const root = await emptyService();
+    await captured(() => runContractCommand(["generate"], root));
+    await writeFile(join(root, "contract", "generated", "openapi.json"), "{}\n");
+    const ran = await captured(() => runContractCommand(["check"], root));
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).toContain(
+      "contract: contract/generated/openapi.json differs from the contract. Run `make contract` and commit the result.\n",
+    );
+  });
+
+  it("says its usage on stderr, and returns 2, for a command it does not know", async () => {
+    const root = await emptyService();
+    const ran = await captured(() => runContractCommand([], root));
+    expect(ran).toEqual({
+      code: 2,
+      stdout: "",
+      stderr: "usage: service-kit contract generate|check\n",
+    });
+  });
 });
