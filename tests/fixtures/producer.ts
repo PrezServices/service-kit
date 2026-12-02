@@ -72,5 +72,3 @@ export const createFixtureProducer = (source: string = producerSource) => {
       }),
   };
 };
-
-export type FixtureProducer = ReturnType<typeof createFixtureProducer>;

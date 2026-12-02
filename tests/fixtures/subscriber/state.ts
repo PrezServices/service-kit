@@ -15,25 +15,12 @@ interface Row {
 
 /** Everything the fixture subscriber keeps, read back for a test or for the one who drives it. */
 export interface SubscriberState {
-  readonly items: readonly Row[];
   readonly people: readonly Row[];
   /** How many events the inbox has claimed. */
   readonly claims: number;
   /** The events the dead letter consumer has recorded. */
   readonly deadLetters: readonly { readonly source: string; readonly eventId: string }[];
 }
-
-const ItemRow = z
-  .object({
-    id: z.string(),
-    seq: z.int(),
-    deleted: Flag,
-    name: z.string().nullable(),
-    state: z.string().nullable(),
-  })
-  .transform(
-    ({ id, seq, deleted, name, state }): Row => ({ id, seq, deleted, fields: { name, state } }),
-  );
 
 const PersonRow = z
   .object({
@@ -58,9 +45,6 @@ export const readState = async (binding: D1Binding): Promise<SubscriberState> =>
   const db = openDatabase(binding);
   const [claims] = z.array(Count).parse(await db.all(sql`select count(*) as claims from inbox`));
   return {
-    items: z
-      .array(ItemRow)
-      .parse(await db.all(sql`select id, seq, deleted, name, state from items order by id`)),
     people: z
       .array(PersonRow)
       .parse(await db.all(sql`select id, seq, deleted, name, email from people order by id`)),
@@ -76,7 +60,6 @@ export const readState = async (binding: D1Binding): Promise<SubscriberState> =>
 /** Empties the subscriber's tables, so each run of a property starts from nothing. */
 export const emptyState = async (binding: D1Binding): Promise<void> => {
   const db = openDatabase(binding);
-  await db.run(sql`delete from items`);
   await db.run(sql`delete from people`);
   await db.run(sql`delete from inbox`);
   await db.run(sql`delete from dead_letters`);

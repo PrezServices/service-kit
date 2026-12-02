@@ -19,7 +19,7 @@ const set = (text: string, path: readonly (string | number)[], value: string): s
  * same with the database_id placeholder, and each rate limiter holding the namespace_id placeholder.
  * Those are the only values `make bootstrap` and a rename change, so every other byte is `text`'s.
  */
-export const unbootstrapped = (text: string): string => {
+const unbootstrapped = (text: string): string => {
   const config = readWorkerConfig(text);
   const database = requireDatabase(config);
   const at = ["d1_databases", database.index] as const;

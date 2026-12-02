@@ -1,5 +1,4 @@
 import { vi } from "vitest";
-import type { D1Binding, D1Session } from "../../src/core/d1/database.ts";
 
 /** A promise that settles when the test says so, to stand in for a D1 call. */
 export interface Deferred<T> {
@@ -53,23 +52,4 @@ export const statementOf = (value: unknown): TestStatement => {
     throw new TypeError("The value is not a D1 statement.");
   }
   return value;
-};
-
-const never = () => deferred<never>().promise;
-
-const hungStatement = (): TestStatement => {
-  const statement: TestStatement = {
-    run: never,
-    all: never,
-    raw: never,
-    first: never,
-    bind: () => statement,
-  };
-  return statement;
-};
-
-/** A D1 binding whose every call, on the primary or on a session it starts, never settles. */
-export const hungBinding = (): D1Binding => {
-  const session: D1Session = { prepare: hungStatement, batch: never, getBookmark: () => null };
-  return { prepare: hungStatement, batch: never, withSession: () => session };
 };

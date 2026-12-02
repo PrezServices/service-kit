@@ -17,7 +17,7 @@ const migrations = await readD1Migrations(
   join(import.meta.dirname, "tests/fixtures/service/migrations/d1"),
 );
 
-/** The migrations of the fixture subscriber's own database: the kit's tables and its two projections. */
+/** The migrations of the fixture subscriber's own database: the kit's tables and its projection. */
 const subscriberMigrations = await readD1Migrations(
   join(import.meta.dirname, "tests/fixtures/subscriber/migrations"),
 );
