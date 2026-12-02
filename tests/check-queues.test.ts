@@ -10,11 +10,13 @@ import {
   main,
   missingQueues,
   processIo,
+  run as runCheckQueues,
   subscriberQueues,
 } from "../src/gates/check-queues.ts";
 import { PermissionDenied } from "../src/lib/permission-denied.ts";
 import { readWorkerConfig } from "../src/lib/worker-ids.ts";
 import { WranglerFailed, type WranglerPort } from "../src/lib/wrangler-port.ts";
+import { capturedSync } from "./support/capture.ts";
 import { fixtureConfig } from "./support/fixture-config.ts";
 
 const subscription = (subscriber: string, binding: string): Subscription => ({
@@ -465,5 +467,31 @@ describe("processIo", () => {
 
   it("opens the account only when asked, and gives a port that can look for a queue", () => {
     expect(typeof processIo(root).wrangler().queueExists).toBe("function");
+  });
+});
+
+describe("the check-queues run, as the CLI calls it", () => {
+  const fixtureService = join(import.meta.dirname, "fixtures", "service");
+
+  it("reads the service at the root it is given, and says on stdout that no subscriber needs a queue", () => {
+    expect(capturedSync(() => runCheckQueues([], fixtureService))).toEqual({
+      code: 0,
+      stdout: "check-queues: no subscriber is registered, so there is no queue to look for\n",
+      stderr: "",
+    });
+  });
+
+  it("fails on stderr, naming the file, for a root with no service files", () => {
+    const folder = mkdtempSync(join(tmpdir(), "check-queues-run-"));
+    try {
+      const ran = capturedSync(() => runCheckQueues([], folder));
+      expect(ran.code).toBe(1);
+      expect(ran.stdout).toBe("");
+      expect(ran.stderr).toMatch(
+        /^check-queues: wrangler\.jsonc could not be read: .*ENOENT.*\ncheck-queues: FAIL\n$/u,
+      );
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });

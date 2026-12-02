@@ -346,7 +346,7 @@ export const main = async (
 /** `service-kit schema-parity`: the schemas of the service at `root`, or of the folder `--root` names. */
 export const run = (argv: readonly string[], root: string): Promise<number> => {
   const { values } = parseArgs({ args: [...argv], options: { root: { type: "string" } } });
-  return main(resolve(root, values.root ?? "."), {
+  return main(values.root === undefined ? root : resolve(root, values.root), {
     stdout: (text) => {
       process.stdout.write(text);
     },

@@ -5,8 +5,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { buildPublishedSchemas, type EventSchemas } from "../src/core/zod/events-schema.ts";
-import { findingsOf, runFixtureCheck, tableOf } from "../src/gates/check-fixtures.ts";
+import {
+  findingsOf,
+  run as runCheckFixtures,
+  runFixtureCheck,
+  tableOf,
+} from "../src/gates/check-fixtures.ts";
 import { createFixtureProducer } from "./fixtures/producer.ts";
+import { captured } from "./support/capture.ts";
 import { serviceKit } from "./support/cli.ts";
 
 const publishedFolder = "contract/published";
@@ -380,5 +386,26 @@ describe("the check-fixtures command, as a process", () => {
     expect(run.stderr).toBe("");
     expect(run.stdout).toBe("fixtures: event fixtures checked against schemas/: 1\n");
     expect(run.status).toBe(0);
+  });
+});
+
+describe("the check-fixtures run, as the CLI calls it", () => {
+  it("checks the fixtures of the root it is given, not of the folder it runs in, and says how many", async () => {
+    const root = await service(fixture("item-created.json", created));
+    expect(await captured(() => runCheckFixtures([], root))).toEqual({
+      code: 0,
+      stdout: "fixtures: event fixtures checked against contract/published/: 1\n",
+      stderr: "",
+    });
+  });
+
+  it("writes what is wrong with a fixture to the error stream, and returns 1", async () => {
+    const root = await service(fixture("item-created.json", { ...created, id: "nope" }));
+    const ran = await captured(() => runCheckFixtures([], root));
+    expect(ran.code).toBe(1);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain(
+      "fixtures: tests/fixtures/events/item-created.json does not match example.item.created v1 at id: ",
+    );
   });
 });

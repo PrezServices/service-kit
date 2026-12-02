@@ -2,7 +2,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkTree, main, offencesIn, rules, untypedColumn } from "../src/gates/portable-sql.ts";
+import {
+  checkTree,
+  main,
+  offencesIn,
+  rules,
+  run as runPortableSql,
+  untypedColumn,
+} from "../src/gates/portable-sql.ts";
+import { capturedSync } from "./support/capture.ts";
 import { serviceKit, writeStubConfig } from "./support/cli.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -352,5 +360,32 @@ describe("service-kit portable-sql", () => {
     expect(status).toBe(2);
     expect(stdout).toBe("");
     expect(stderr).toContain("no kit.config.ts");
+  });
+});
+
+describe("the portable-sql run, as the CLI calls it", () => {
+  it("reads the SQL of the root it is given, and says on stdout how many files it read", () => {
+    expect(
+      inProject({ "src/a.ts": "const a = 1;", "migrations/d1/0007_a.sql": "select 1;" }, (folder) =>
+        capturedSync(() => runPortableSql([], folder)),
+      ),
+    ).toEqual({
+      code: 0,
+      stdout: "portable-sql: 2 files read, no SQLite-only construct\n",
+      stderr: "",
+    });
+  });
+
+  it("names each offence on stderr, and returns 1", () => {
+    expect(
+      inProject({ "src/a.ts": "const q = sql`select rowid from t`;" }, (folder) =>
+        capturedSync(() => runPortableSql([], folder)),
+      ),
+    ).toEqual({
+      code: 1,
+      stdout: "",
+      stderr:
+        "portable-sql: src/a.ts:1: rowid. Postgres has no rowid. Name a primary key column and use it.\nportable-sql: FAIL (1 refused)\n",
+    });
   });
 });

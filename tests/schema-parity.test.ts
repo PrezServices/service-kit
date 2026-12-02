@@ -1,6 +1,6 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { sql } from "drizzle-orm";
 import {
@@ -30,14 +30,17 @@ import {
   differences,
   type Io,
   main,
+  run as runSchemaParity,
   shapeOfPostgres,
   shapeOfSqlite,
   shippedTables,
 } from "../src/gates/schema-parity.ts";
+import { captured } from "./support/capture.ts";
 import { serviceKit, writeStubConfig } from "./support/cli.ts";
 
 const project = join(import.meta.dirname, "..");
 const fixtureService = join(import.meta.dirname, "fixtures", "service");
+const itemsSchema = join("src", "adapters", "d1", "schema.ts");
 const itemsMirror = join("src", "adapters", "d1", "schema.pg.ts");
 
 const said = (
@@ -527,5 +530,67 @@ describe("the schema parity check, run on the fixture service", () => {
     expect(run.output).toContain(
       "outbox.pos: schema.ts has the type integer and the mirror has integer, where bigint is expected",
     );
+  });
+});
+
+/** A folder with nothing in it, which no schema parity check has a service in. */
+const emptyFolder = (): string => {
+  const folder = mkdtempSync(join(tmpdir(), "schema-parity-empty-"));
+  roots.push(folder);
+  return folder;
+};
+
+const parityLine = (tables: number): string =>
+  `schema-parity: ${tables} tables, each mirrored in a schema.pg.ts with the same columns, keys and indexes\n`;
+
+describe("the schema-parity run, as the CLI calls it", () => {
+  it("compares the schemas of the root it is given, and says on stdout how many tables it found", async () => {
+    expect(await captured(() => runSchemaParity([], fixture({})))).toEqual({
+      code: 0,
+      stdout: parityLine(9),
+      stderr: "",
+    });
+  });
+
+  it("reads the folder --root names, from the root it is given, over the root itself", async () => {
+    const service = fixture({});
+    expect(await captured(() => runSchemaParity(["--root", service], emptyFolder()))).toEqual({
+      code: 0,
+      stdout: parityLine(9),
+      stderr: "",
+    });
+    expect(
+      await captured(() => runSchemaParity(["--root", basename(service)], dirname(service))),
+    ).toEqual({ code: 0, stdout: parityLine(9), stderr: "" });
+  });
+
+  it("holds the kit's own tables alone when the root has no schema files", async () => {
+    expect(await captured(() => runSchemaParity([], emptyFolder()))).toEqual({
+      code: 0,
+      stdout: parityLine(8),
+      stderr: "",
+    });
+  });
+
+  it("leaves an export that is not a table out of both schemas", async () => {
+    const root = fixture({
+      [itemsSchema]: (source) => `${source}\nexport const label = "not a table";\n`,
+      [itemsMirror]: (source) => `${source}\nexport const label = "not a table either";\n`,
+    });
+    expect(await captured(() => runSchemaParity([], root))).toEqual({
+      code: 0,
+      stdout: parityLine(9),
+      stderr: "",
+    });
+  });
+
+  it("names each difference on stderr, and returns 1", async () => {
+    const root = fixture({
+      [itemsMirror]: (source) => source.replace('pgTable("items"', 'pgTable("things"'),
+    });
+    const ran = await captured(() => runSchemaParity([], root));
+    expect(ran.code).toBe(1);
+    expect(ran.stdout).toBe("");
+    expect(ran.stderr).toContain("schema-parity: items: a table in schema.ts with no mirror\n");
   });
 });
