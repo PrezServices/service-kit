@@ -14,11 +14,5 @@
   ],
   "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
   "ignore": ["tests/fixtures/service/**"],
-  "ignoreDependencies": [
-    "@swc/core",
-    "@stryker-mutator/vitest-runner",
-    "drizzle-kit",
-    "publint",
-    "@arethetypeswrong/cli"
-  ]
+  "ignoreDependencies": ["@swc/core", "drizzle-kit", "publint", "@arethetypeswrong/cli"]
 }
