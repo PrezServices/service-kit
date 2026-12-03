@@ -59,7 +59,7 @@ options of one command, without running it, and works outside a service.
 | `portable-sql`         | Fails on SQL that SQLite has and Postgres does not.                                  |
 | `schema-parity`        | Fails when a `schema.pg.ts` is not the mirror of the `schema.ts` beside it.          |
 | `secrets-check`        | Fails when the secrets the Worker reads, `secrets.json`, `wrangler.jsonc` and the README disagree. |
-| `smoke`                | Builds the Worker, runs it with `wrangler dev` and calls every route of the API table. |
+| `smoke`                | Runs the Worker built by `make build` with `wrangler dev` and calls every route of the API table. |
 | `mutation`             | Runs StrykerJS on the domain files this branch changed.                              |
 | `bootstrap`            | Creates the D1 database, queues, ids and generated secrets a service needs, once.    |
 | `migrate`              | Applies `migrations/d1` to the D1 database, locally or with `--remote`.              |

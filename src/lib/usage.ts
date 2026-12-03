@@ -163,10 +163,10 @@ README's "Manual secrets" list disagree. --root is the service's folder, the ser
 `,
   smoke: `Usage: service-kit smoke
 
-Builds the Worker, starts it with wrangler dev on a free port, and calls every route of the table in
-kit.config.ts as a public caller and as an internal one, then runs the service's own scenario. It
-fails on any answer that is not the one the table and the contract say. It needs wrangler and vite
-in the service.
+Starts the Worker the service already built (make build) with wrangler dev on a free port, and calls
+every route of the table in kit.config.ts as a public caller and as an internal one, then runs the
+service's own scenario. It fails on any answer that is not the one the table and the contract say.
+It needs wrangler and vite in the service.
 `,
   mutation: `usage: service-kit mutation [--base <ref>]
 

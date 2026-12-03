@@ -94,7 +94,7 @@ export const commands: readonly Command[] = [
   },
   {
     name: "smoke",
-    summary: "Build the Worker, run it with wrangler dev and call every route of the API table",
+    summary: "Run the built Worker with wrangler dev and call every route of the API table",
     usage: usages.smoke,
     load: () => import("../gates/smoke.ts"),
   },
