@@ -2,13 +2,12 @@
 # fetching it first when the cache has none. Every run checks the digest, so a jar that is not the one
 # the models were checked with stops the run. TLA2TOOLS names another jar, which is checked the same way.
 #
-# v1.8.0 is a pre-release on GitHub, and its maintainers have replaced the asset in place: the jar built
-# on 2026-11-06 was gone by 2026-11-27, when the tag was re-published with a jar built that day, and that
-# one was replaced again on 2026-12-01. A fresh machine, such as a CI runner, then fails here until the
-# pin moves. To move to a newer jar, check that the models still pass, then pin the digest GitHub shows:
-#   gh api repos/tlaplus/tlaplus/releases/tags/v1.8.0 --jq '.assets[] | select(.name == "tla2tools.jar") | .digest'
-version=1.8.0
-sha256=71c10e61d3ffe3b55549a9915142f5e2da106449d83119ee5418524ac719aae7
+# The pin is v1.7.4, the latest full release. The v1.8.0 pre-release is rebuilt in place every few days,
+# so a digest pinned on it breaks a fresh machine, such as a CI runner, each time its asset changes.
+# To move to a newer full release, check that the models and the variants still pass on it, then pin the
+# digest of its jar (shasum -a 256 tla2tools.jar).
+version=1.7.4
+sha256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
 jar="${TLA2TOOLS:-$HOME/.cache/tla2tools/v$version/tla2tools.jar}"
 
 digest() {
