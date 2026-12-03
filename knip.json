@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/cli/main.ts",
+    "src/core/**/*.ts",
+    "src/lib/{binding-drift,boundary-rules,bootstrap-steps,cruise,kit-config,permission-denied,published-contract,secrets-manifest,smoke-check,worker-ids,workers-paid-required,wrangler-port}.ts",
+    "src/gates/{check-fixtures,contract,contracts}.ts",
+    "src/ops/bindings.ts",
+    "tests/**/*.test.ts",
+    "tests/support/{wrangler-stub,bootstrap-stub}.ts",
+    "tests/smoke/caller.ts",
+    "tests/workers/support/worker.ts",
+    "scripts/*.ts"
+  ],
+  "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
+  "ignore": ["tests/fixtures/service/**"],
+  "ignoreDependencies": ["@swc/core", "drizzle-kit", "publint", "@arethetypeswrong/cli"]
+}

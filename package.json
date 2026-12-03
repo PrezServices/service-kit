@@ -1,0 +1,157 @@
+{
+  "name": "@prez.services/service-kit",
+  "version": "0.12.0",
+  "description": "The kit of a Cloudflare Worker service: ports and adapters for D1, Postgres and memory, the event outbox and inbox, the contract builders, and the service-kit command with its gates.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PrezServices/service-kit.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@12.17.0",
+  "engines": {
+    "node": ">=26.13.1",
+    "pnpm": ">=12.17.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "service-kit": "./dist/cli/main.js"
+  },
+  "exports": {
+    "./core/*": {
+      "types": "./dist/core/*.d.ts",
+      "default": "./dist/core/*.js"
+    },
+    "./lib/binding-drift": {
+      "types": "./dist/lib/binding-drift.d.ts",
+      "default": "./dist/lib/binding-drift.js"
+    },
+    "./lib/boundary-rules": {
+      "types": "./dist/lib/boundary-rules.d.ts",
+      "default": "./dist/lib/boundary-rules.js"
+    },
+    "./lib/bootstrap-steps": {
+      "types": "./dist/lib/bootstrap-steps.d.ts",
+      "default": "./dist/lib/bootstrap-steps.js"
+    },
+    "./lib/cruise": {
+      "types": "./dist/lib/cruise.d.ts",
+      "default": "./dist/lib/cruise.js"
+    },
+    "./lib/kit-config": {
+      "types": "./dist/lib/kit-config.d.ts",
+      "default": "./dist/lib/kit-config.js"
+    },
+    "./lib/permission-denied": {
+      "types": "./dist/lib/permission-denied.d.ts",
+      "default": "./dist/lib/permission-denied.js"
+    },
+    "./lib/published-contract": {
+      "types": "./dist/lib/published-contract.d.ts",
+      "default": "./dist/lib/published-contract.js"
+    },
+    "./lib/secrets-manifest": {
+      "types": "./dist/lib/secrets-manifest.d.ts",
+      "default": "./dist/lib/secrets-manifest.js"
+    },
+    "./lib/smoke-check": {
+      "types": "./dist/lib/smoke-check.d.ts",
+      "default": "./dist/lib/smoke-check.js"
+    },
+    "./lib/worker-ids": {
+      "types": "./dist/lib/worker-ids.d.ts",
+      "default": "./dist/lib/worker-ids.js"
+    },
+    "./lib/workers-paid-required": {
+      "types": "./dist/lib/workers-paid-required.d.ts",
+      "default": "./dist/lib/workers-paid-required.js"
+    },
+    "./lib/wrangler-port": {
+      "types": "./dist/lib/wrangler-port.d.ts",
+      "default": "./dist/lib/wrangler-port.js"
+    },
+    "./gates/check-fixtures": {
+      "types": "./dist/gates/check-fixtures.d.ts",
+      "default": "./dist/gates/check-fixtures.js"
+    },
+    "./gates/contract": {
+      "types": "./dist/gates/contract.d.ts",
+      "default": "./dist/gates/contract.js"
+    },
+    "./gates/contracts": {
+      "types": "./dist/gates/contracts.d.ts",
+      "default": "./dist/gates/contracts.js"
+    },
+    "./ops/bindings": {
+      "types": "./dist/ops/bindings.d.ts",
+      "default": "./dist/ops/bindings.js"
+    },
+    "./lint/no-strict-event-readers.grit": "./lint/no-strict-event-readers.grit",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "lint",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "lint": "biome check --error-on-warnings",
+    "lint:oxlint": "oxlint --type-aware --deny-warnings",
+    "lint:fix": "oxlint --type-aware --fix && biome check --write --error-on-warnings",
+    "format": "biome check --write --error-on-warnings",
+    "typecheck": "tsc --noEmit",
+    "knip": "knip",
+    "test": "vitest run",
+    "build": "node scripts/build.ts",
+    "pack:test": "node scripts/pack-test.ts",
+    "mutate": "stryker run",
+    "boundaries": "node scripts/boundaries.ts"
+  },
+  "dependencies": {
+    "@swc/core": "1.16.22",
+    "dependency-cruiser": "18.9.0",
+    "jsonc-parser": "3.3.1"
+  },
+  "peerDependencies": {
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
+    "vite": "8.3.8",
+    "wrangler": "4.168.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@biomejs/biome": "2.6.9",
+    "@cloudflare/vitest-plugin": "1.9.2",
+    "@electric-sql/pglite": "0.6.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@types/node": "26.6.7",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
+    "fast-check": "4.11.0",
+    "knip": "6.48.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2008",
+    "publint": "0.3.25",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.1",
+    "wrangler": "4.168.0",
+    "zod": "4.6.7"
+  },
+  "peerDependenciesMeta": {
+    "drizzle-kit": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    },
+    "wrangler": {
+      "optional": true
+    }
+  }
+}

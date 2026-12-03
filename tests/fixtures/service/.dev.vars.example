@@ -1,0 +1,2 @@
+EXAMPLE_WEBHOOK_SECRET=local-example-webhook-secret
+CONTRACT_READ_KEY=dev-contract-read-key

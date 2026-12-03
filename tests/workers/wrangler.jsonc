@@ -1,0 +1,22 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "kit-test",
+  "main": "support/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["global_fetch_strictly_public", "nodejs_als", "nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kit-test",
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "../fixtures/service/migrations/d1"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "TEST_RATE_LIMIT",
+      "namespace_id": "1",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ]
+}

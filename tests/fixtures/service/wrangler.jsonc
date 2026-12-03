@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "example-service",
+  "main": "src/runtime/workers/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["global_fetch_strictly_public", "nodejs_als", "nodejs_compat"],
+  "placement": { "mode": "smart" },
+  "vars": { "SERVICE_NAME": "example-service" },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "triggers": { "crons": ["* * * * *", "30 5 * * *", "0 6 * * *"] },
+  "secrets": { "required": ["EXAMPLE_WEBHOOK_SECRET", "CONTRACT_READ_KEY"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "example-service",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID_FROM_BOOTSTRAP",
+      "migrations_dir": "migrations/d1"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "ITEM_CREATE_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ]
+}
