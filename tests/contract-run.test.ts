@@ -11,6 +11,7 @@ import type { EventSchemas } from "../src/core/zod/events-schema.ts";
 import { buildOpenApi } from "../src/core/zod/openapi.ts";
 import { run as runContractCommand, runContract as runWithConfig } from "../src/gates/contract.ts";
 import type { KitConfig } from "../src/lib/kit-config.ts";
+import { usages } from "../src/lib/usage.ts";
 import { captured } from "./support/capture.ts";
 import { exampleApi } from "./support/example-api.ts";
 
@@ -785,7 +786,8 @@ describe("the usage of the contract command", () => {
       const where = await project();
       const run = await runContract(command, where.root, v1);
       expect(run.code).toBe(2);
-      expect(run.err).toBe("usage: service-kit contract generate|check\n");
+      expect(run.err).toBe(usages.contract);
+      expect(run.err.startsWith("usage: service-kit contract generate|check\n")).toBe(true);
       expect(run.out).toBe("");
     },
   );
@@ -873,7 +875,7 @@ describe("the contract run, as the CLI calls it", () => {
     expect(ran).toEqual({
       code: 2,
       stdout: "",
-      stderr: "usage: service-kit contract generate|check\n",
+      stderr: usages.contract,
     });
   });
 });

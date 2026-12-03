@@ -2,64 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
+import { usages } from "../lib/usage.ts";
 
-export const usage = `usage: service-kit migration-gate [--dir <path>] [--base <ref>]
-
-Refuses a migration change that git history already holds. It works from the service's folder, which
-is the repo root, or a package folder in a monorepo. It reads full history, so a shallow clone fails. CI checks out with
-fetch-depth: 0.
-
-Commits are read in layers, oldest first. The first layer is the first-parent history of the trunk up
-to the commit where HEAD left it. A merge into the trunk is one commit, which holds what it merged.
-Then come the branches of a stack, lowest first, and last what only HEAD holds. A branch of the stack
-is a local or remote-tracking branch whose tip the base branch holds and the trunk does not, and the
-base branch itself is the last of them. Each layer holds what its tip holds beyond the layers before
-it, and whichever layer comes first owns what it holds. So what the trunk committed is never
-overruled by a branch that was cut before it, merging the trunk into a branch cannot move it, and a
-stacked branch is judged as main will judge it after the stack lands: squashing a stack onto the
-trunk replays the branch tips lowest first, and so does the gate. Between branches that hold one
-another, which parent of a merge is which decides nothing. Inside a layer a commit comes after its
-parents, and a merge reads the line it brought in before the line it was merged into.
-
-The gate finds the branches of a stack by their tips, so it reads what git records and no more:
-  - A fix cherry-picked into the branch above leaves no tip below it, so HEAD's layers cannot show that
-    the branch below it lost or moved an entry. When HEAD's own check is clean, the gate reads the
-    branch HEAD is stacked on in that branch's own layers, and refuses HEAD when that branch's journal
-    does not keep what its own history put there, which is how the trunk reads the stack once it lands.
-    A branch that took the fix by cherry-pick and then resolved its journal right is still refused
-    where the trunk accepts it. Only the branch directly below HEAD is read, so a pull request above
-    one that the gate refuses can still pass what the trunk refuses.
-  - A lower branch that moved after a merge made the other way round has no ref at its old tip.
-  - A branch outside the stack that sits inside the base branch's history is read as a layer, and so
-    is a local branch that lags behind its remote-tracking branch, which CI does not see.
-  - A branch's own commits stay strict, so a journal that one commit lengthened and a later one cut
-    or reordered is refused where the squash would accept it.
-  - Where the gate and the trunk both refuse, the gate can name a part of the trunk's entries, or more.
-
-The trunk is origin/main, otherwise main, otherwise --base. The base branch is --base <ref>, which
-is the branch a pull request targets, otherwise the trunk. A pull request into main needs no --base.
-A stacked one, into another branch, needs it, and CI sets it. With no trunk and no base, the first
-parents of HEAD are the trunk, and the gate cannot tell which side of a merge is the branch.
-
-Guarded files, under --dir (default: migrations/d1):
-  *.sql
-  meta/*_snapshot.json
-      Refused when the file's current content differs from its content in the first commit that
-      added it. Current means the working tree, and a missing file counts as different. The message
-      names the file and the short sha of that commit. A merge commit adds the files that its first
-      parent lacks, so a file that first appears in a merge is held from there. Only the current
-      state is compared with the added state, so an edit that was later reverted passes.
-  meta/_journal.json
-      Append-only. A commit counts only when its journal keeps every entry that the commits before
-      it set, so a refused commit sets nothing. For each index of the entries array that a counted
-      commit held, the current entry at that index must equal the entry in the first counted commit
-      that held it. A lost, changed or moved entry is refused by index and tag, and appending
-      passes. Like the files above, only the current state is compared with the held state, so an
-      edit, or an insert, that was later restored passes.
-
-No migrations passes. Exit status is 0 when nothing is refused, 1 when something is, 2 for a bad
-argument.
-`;
+export const usage = usages["migration-gate"];
 
 interface GuardedFile {
   readonly path: string;

@@ -60,7 +60,7 @@ test:
 build:
 	$(PNPM) run build
 
-.PHONY: pack-test  ## Pack the built package, install the tarball with its peers into a temp folder, then import every export, type-check a consumer file, run service-kit --help, and run publint and Are The Types Wrong on it. Run build first
+.PHONY: pack-test  ## Pack the built package, install the tarball with its peers into a temp folder, then import every export, type-check a consumer file, run service-kit --help and each command's --help, and run publint and Are The Types Wrong on it. Run build first
 pack-test:
 	$(PNPM) run pack:test
 

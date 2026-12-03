@@ -2,6 +2,7 @@ import { z } from "zod";
 import { mintApiKey } from "../core/api-keys.ts";
 import { systemClock } from "../core/clock.ts";
 import { createIds, systemRandomBytes } from "../core/ids.ts";
+import { usages } from "../lib/usage.ts";
 import { parseTarget, type Ran, runWrangler, type Target, targetFlags } from "../lib/wrangler.ts";
 import {
   insertKeySql,
@@ -24,12 +25,7 @@ import {
  * Exit codes: 0 done, 1 it could not be done, 2 the command line was wrong.
  */
 
-const usage = [
-  "Usage:",
-  "  service-kit admin keys create <name> [--remote | --persist-to <folder>]",
-  "  service-kit admin keys revoke <keyId> [--remote | --persist-to <folder>]",
-  "  service-kit admin keys list [--remote | --persist-to <folder>]",
-].join("\n");
+const usage = usages.admin.trimEnd();
 
 /** What stops a command: the message to print and the exit code to end with. */
 class Stop extends Error {

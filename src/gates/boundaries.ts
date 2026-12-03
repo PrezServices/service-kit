@@ -3,13 +3,9 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cruisedFolders } from "../lib/boundary-rules.ts";
 import { runBoundaries } from "../lib/cruise.ts";
+import { usages } from "../lib/usage.ts";
 
-const usage = `Usage: service-kit boundaries [--folders <a,b>]
-
-Reads the imports of the service's source folders (src and contract, whichever exist) against the
-rules in .dependency-cruiser.mjs at the service root, and fails on each import a rule forbids and on
-each .ts file dependency-cruiser did not read.
-`;
+const usage = usages.boundaries;
 
 /** The result of checking `folders` of `root`: the lines to print, and whether anything failed. */
 export const check = async (

@@ -10,6 +10,7 @@ import { parseSubscriptions, type SubscriptionsFile } from "../core/zod/subscrip
 import { buildContract, contractFile } from "../lib/contract-bundle.ts";
 import { type KitConfig, loadKitConfig } from "../lib/kit-config.ts";
 import { planPublished, subscriptionProblems } from "../lib/published-contract.ts";
+import { usages } from "../lib/usage.ts";
 import { ConfigFileError, readWorkerConfig } from "../lib/worker-ids.ts";
 
 /** A file `make contract` writes from the contract, by the path it has in the package. */
@@ -26,7 +27,7 @@ const generatedFilesOf = ({ api, events }: KitConfig): readonly GeneratedFile[] 
   },
 ];
 
-const usage = "usage: service-kit contract generate|check\n";
+const usage = usages.contract;
 
 /** What a run printed, and the exit code it ends with. */
 export interface ContractRun {

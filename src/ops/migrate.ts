@@ -1,12 +1,12 @@
+import { usages } from "../lib/usage.ts";
 import { parseTarget, runWrangler, targetFlags } from "../lib/wrangler.ts";
 
 /**
  * Applies `migrations/d1/` to the D1 database bound as `DB` in the service: the local one unless
  * passed `--remote`.
- * Usage: service-kit migrate [--remote | --persist-to <folder>]
  */
 
-const usage = "service-kit migrate [--remote | --persist-to <folder>]";
+const usage = usages.migrate.trimEnd();
 
 const fail = (message: string): number => {
   process.stderr.write(`migrate: ${message}\n`);
@@ -18,7 +18,7 @@ export const run = (argv: readonly string[], root: string): number => {
   try {
     const { target, positionals } = parseTarget(argv);
     if (positionals.length > 0) {
-      return fail(`unexpected argument "${positionals.join(" ")}". Usage: ${usage}`);
+      return fail(`unexpected argument "${positionals.join(" ")}".\n${usage}`);
     }
     const ran = runWrangler(
       root,

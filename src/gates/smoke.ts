@@ -8,17 +8,12 @@ import type { Route } from "../core/zod/route.ts";
 import { startBuiltWorker } from "../lib/built-worker.ts";
 import { loadKitConfig } from "../lib/kit-config.ts";
 import { type Entry, judge, type Verdict } from "../lib/smoke-check.ts";
+import { usages } from "../lib/usage.ts";
 import { runWrangler, targetFlags } from "../lib/wrangler.ts";
 
 const sampleId = "01JZ0000000000000000000000";
 
-const usage = `Usage: service-kit smoke
-
-Builds the Worker, starts it with wrangler dev on a free port, and calls every route of the table in
-kit.config.ts as a public caller and as an internal one, then runs the service's own scenario. It
-fails on any answer that is not the one the table and the contract say. It needs wrangler and vite
-in the service.
-`;
+const usage = usages.smoke;
 
 const say = (line: string): void => {
   process.stdout.write(`${line}\n`);

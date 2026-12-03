@@ -1,17 +1,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
+import { usages } from "../lib/usage.ts";
 
-export const usage = `usage: service-kit mutation [--base <ref>]
-
-Runs StrykerJS on the domain files this branch changed: the .ts files directly under
-src/domain/. A file counts as changed when it differs from the commit where the
-branch left <ref>, in a commit, in the index or in the working tree, or when it is new and not
-ignored. <ref> is origin/main, otherwise main. A pull request into another branch passes that branch.
-
-stryker.config.json sets the score the run has to reach, so a surviving mutant that takes the score
-under it fails the run. With no changed domain file there is nothing to mutate and the run passes.
-make mutate runs every file the config lists, which is slower.
-`;
+export const usage = usages.mutation;
 
 const domainFile = /^src\/domain\/[^/]+\.ts$/u;
 const trunks = ["origin/main", "main"];

@@ -20,6 +20,7 @@ import {
   stages,
 } from "../lib/registry.ts";
 import { readServiceFiles } from "../lib/service-files.ts";
+import { usages } from "../lib/usage.ts";
 import type { QueueProducer } from "../lib/worker-ids.ts";
 import {
   type ContractAnswer,
@@ -28,30 +29,7 @@ import {
   readRegistry as readRegistryWith,
 } from "../ops/bindings.ts";
 
-const usage = `Usage: service-kit contracts check|live [--stage production|dev] [--after-deploy] [--root <dir>]
-
-Two gates between this service and the services around it. The subscriber gate fails unless each
-type and version this service reads (the reads of contract/generated/contract.json) is served by its
-publisher. The publisher gate fails unless every type and version this service stops serving is no
-longer read by a registered service, and unless its producer bindings and subscriptions.json are
-exactly the registered services that read it.
-
-check   The gate of make verify. A publisher is read from its live /contract at its production URL
-        when CONTRACT_READ_KEY is set and the registry can be read, and otherwise from
-        ../<publisher>/contract/generated/contract.json, and skipped when neither exists. The
-        publisher gate is skipped without CONTRACT_READ_KEY, so make verify passes on a machine that
-        has none.
-live    The gate of a deploy and of CI. Both gates read the live /contract of each registered service
-        at its URL for --stage (production by default), and a service it cannot read fails. In GitHub
-        Actions it needs REGISTRY_TOKEN as well, and it fails at once, naming it, when it is not set.
-        --after-deploy words each failure as one found after the deploy, and ends by saying what to
-        do about it.
-
-Both read the registry services.json of registry.repository in kit.config.ts: REGISTRY_FILE names a
-copy to read instead, and otherwise gh fetches it, signed in with REGISTRY_TOKEN when that is set and with
-the login of the machine when it is not. CONTRACT_READ_KEY is the bearer key of every /contract
-read. Neither value is ever printed. --root is the service's folder, the current one by default.
-`;
+const usage = usages.contracts;
 
 /** The registry is read with this token in GitHub Actions, where there is no login to read it with. */
 const registryTokenName = "REGISTRY_TOKEN";

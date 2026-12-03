@@ -10,8 +10,6 @@ import { join, relative } from "node:path";
  *
  * A function is spotted by its name and the parenthesis that follows at once, and not when a dot or
  * `new` comes before it, so `datetime(` in SQL is refused and `new Date(` is not.
- *
- * Usage: service-kit portable-sql
  */
 
 /** The first migration the rules apply to. 0000 to 0006 shipped before they existed. */

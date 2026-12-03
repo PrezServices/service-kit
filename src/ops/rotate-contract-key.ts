@@ -4,28 +4,11 @@ import { parseArgs } from "node:util";
 import { reasonOfFailure } from "../core/failure.ts";
 import { loadKitConfig, type RegistryConfig } from "../lib/kit-config.ts";
 import { contractUrl, type Service } from "../lib/registry.ts";
+import { usages } from "../lib/usage.ts";
 import { runWrangler } from "../lib/wrangler.ts";
 import { type ContractAnswer, liveContract, liveRegistry, readRegistry } from "./bindings.ts";
 
-const usage = `Usage: service-kit rotate-contract-key [--dry-run]
-
-Makes a new CONTRACT_READ_KEY and writes it to every registered service: to the Worker secret of
-the service, and to the CONTRACT_READ_KEY secret of its repository, <owner>/<name>, where <owner> is
-registry.owner in kit.config.ts. Then it asks
-each service's /contract for its answer with the new key, which proves the Worker took it.
-
-The key goes to wrangler and to gh on their standard input. It is not an argument, not a file and
-not in the output of the command. It is safe to run again: every run writes a new key to every
-target, so a run that stopped half way is put right by another. Between the first write and the
-last, a gate that reads /contract can be refused by a service that has the new key while its repo
-secret still has the old one: run it again, or wait for the run to end.
-
---dry-run  Names each secret it would write, makes no key and writes nothing.
-
-It reads the registry services.json of registry.repository in kit.config.ts (REGISTRY_FILE names a
-copy to read instead of fetching it with gh). Writing needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for wrangler, and a gh login that
-may write the secrets of the repositories.
-`;
+const usage = usages["rotate-contract-key"];
 
 const secretName = "CONTRACT_READ_KEY";
 

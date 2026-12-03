@@ -44,7 +44,7 @@ pnpm exec service-kit <command> [options]
 A command runs in the service whose `kit.config.ts` is nearest, at or above the folder you run it
 from. Outside a service it exits with 2 and says so. A command exits with 0 when it passes, 1 when
 its check fails, and 2 when the command line is wrong. `service-kit <command> --help` shows the
-options of one command.
+options of one command, without running it, and works outside a service.
 
 | Command                | What it does                                                                         |
 | ---------------------- | ------------------------------------------------------------------------------------ |

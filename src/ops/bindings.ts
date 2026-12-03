@@ -29,27 +29,10 @@ import {
   stages,
 } from "../lib/registry.ts";
 import { readServiceFiles, type ServiceFiles } from "../lib/service-files.ts";
+import { usages } from "../lib/usage.ts";
 import { type QueueProducer, readWorkerConfig } from "../lib/worker-ids.ts";
 
-const usage = `Usage: service-kit bindings check|generate [--stage production|dev] [--require] [--root <dir>]
-
-check     Fails unless this service's producer bindings in wrangler.jsonc, and its entries in
-          subscriptions.json, are exactly the registered services whose live /contract reads an event
-          this service publishes. It names each subscriber that has no binding, and each binding
-          whose subscriber no longer reads this service.
-generate  Writes the missing producer bindings and subscriptions entries, and the types an entry
-          lacks. It removes the producer binding and the entry of each subscriber that no longer
-          reads this service, and the types of an entry that its subscriber no longer reads. It
-          touches only a binding that sends to this service's queue for a subscriber, and nothing of a
-          subscriber whose contract it could not read for the stage. Then it says what it could not
-          fix, and exits 1 if there is any.
-
-Both read the registry services.json of registry.repository in kit.config.ts (REGISTRY_FILE names a
-copy to read instead of fetching it with gh) and the /contract of each registered service at its URL for the stage, with CONTRACT_READ_KEY as
-the bearer key. check is skipped without that key, so make verify passes on a machine that has none;
---require makes that a failure. --stage is production by default. --root is the service's folder,
-the current one by default.
-`;
+const usage = usages.bindings;
 
 /** How long a registered service has to answer its contract before the check gives up on it. */
 const contractTimeoutMs = 10_000;

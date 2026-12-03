@@ -29,6 +29,8 @@ const asksForHelp = (argv: readonly string[]): boolean =>
 /**
  * Runs `service-kit` with `argv` from the folder `cwd` and returns its exit code: 0 for help, the
  * command's own for a command, and 2 for a command line that names no command or runs outside a service.
+ * Help for one command comes from its row of the table, before the command is loaded and wherever it
+ * is asked for, so asking for it never runs the command or needs a service.
  */
 export const dispatch = async (
   argv: readonly string[],
@@ -50,7 +52,11 @@ export const dispatch = async (
     io.err(`service-kit: unknown command "${name}".\n\n${helpText(table)}`);
     return 2;
   }
-  const root = findServiceRoot(cwd) ?? (asksForHelp(rest) ? cwd : undefined);
+  if (asksForHelp(rest)) {
+    io.out(command.usage);
+    return 0;
+  }
+  const root = findServiceRoot(cwd);
   if (root === undefined) {
     io.err(
       `service-kit: no ${configFile} in ${cwd} or any folder above it. Run service-kit from inside a service.\n`,

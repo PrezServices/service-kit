@@ -49,8 +49,7 @@ const toRequest = async (incoming: IncomingMessage): Promise<Request> => {
  * The app finds its handlers with `import.meta.glob`, so Vite loads it. The server tracks the wall
  * clock and seeds two API keys, one live and one revoked, because no route issues or revokes a key.
  * It prints one JSON line, `{url, key, revokedKey}`, once it answers.
- * Usage: service-kit serve-memory. Set PORT to pick a port and SERVE_VERSION to name the run. It runs
- * until it gets SIGTERM, and then ends with 0.
+ * It runs until it gets SIGTERM, and then ends with 0.
  */
 export const run = async (_argv: readonly string[], root: string): Promise<number> => {
   const vite = await createViteServer({

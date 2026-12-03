@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { type Command, commands } from "../src/cli/commands.ts";
 import { dispatch, helpText, type Io } from "../src/cli/dispatch.ts";
+import { usages } from "../src/lib/usage.ts";
 
 const made: string[] = [];
 
@@ -50,6 +51,7 @@ const table = (calls: Call[]): Command[] => [
   {
     name: "alpha",
     summary: "Does the first thing",
+    usage: "Usage: service-kit alpha [--flag <value>]\n",
     load: () =>
       Promise.resolve({
         run: (argv, root) => {
@@ -61,6 +63,7 @@ const table = (calls: Call[]): Command[] => [
   {
     name: "longer-name",
     summary: "Does the second thing",
+    usage: "Usage: service-kit longer-name\n",
     load: () =>
       Promise.resolve({
         run: (argv, root) => {
@@ -72,6 +75,7 @@ const table = (calls: Call[]): Command[] => [
   {
     name: "never",
     summary: "Is never run",
+    usage: "Usage: service-kit never\n\nIt is never loaded, not even to say this.\n",
     load: () => Promise.reject(new Error("loaded a command that was not asked for")),
   },
 ];
@@ -120,33 +124,19 @@ describe("the real command table", () => {
       expect(command.summary).not.toContain("\n");
     }
   });
-});
 
-describe("dispatch", () => {
-  it.each([
-    ["--help", true],
-    ["--help", false],
-    ["-h", true],
-    ["-h", false],
-    ["help", true],
-    ["help", false],
-  ])(
-    "prints the help and returns 0 for %s, with a service above the folder: %s",
-    async (word, inside) => {
-      const seen = capture();
-      const code = await dispatch([word], folder(inside), seen.io, table([]));
-      expect(code).toBe(0);
-      expect(seen.out()).toBe(helpText(table([])));
-      expect(seen.err()).toBe("");
-    },
-  );
+  it("gives each command its usage text, which names it and ends in a newline", () => {
+    for (const command of commands) {
+      expect(command.usage.toLowerCase()).toContain("usage:");
+      expect(command.usage).toContain(`service-kit ${command.name}`);
+      expect(command.usage.endsWith("\n")).toBe(true);
+    }
+  });
 
-  it("prints the help to stderr and returns 2 for no command", async () => {
-    const seen = capture();
-    const code = await dispatch([], folder(true), seen.io, table([]));
-    expect(code).toBe(2);
-    expect(seen.err()).toBe(helpText(table([])));
-    expect(seen.out()).toBe("");
+  it("has one usage text for each command and for nothing else", () => {
+    expect(Object.fromEntries(commands.map((command) => [command.name, command.usage]))).toEqual(
+      usages,
+    );
   });
 
   it("names an unknown command, lists the real ones and returns 2", async () => {
@@ -193,14 +183,45 @@ describe("dispatch", () => {
     expect(seen.err()).toContain(outside);
   });
 
-  it.each(["--help", "-h"])(
-    "lets the options of one command be asked for with %s outside a service",
-    async (flag) => {
+  it.each([
+    ["--help", true],
+    ["--help", false],
+    ["-h", true],
+    ["-h", false],
+  ])(
+    "prints the usage of one command for %s without running it, with a service above the folder: %s",
+    async (flag, inside) => {
       const calls: Call[] = [];
-      const outside = folder(false);
-      const code = await dispatch(["alpha", flag], outside, capture().io, table(calls));
+      const seen = capture();
+      const code = await dispatch(["alpha", flag], folder(inside), seen.io, table(calls));
       expect(code).toBe(0);
-      expect(calls).toEqual([{ argv: [flag], root: outside }]);
+      expect(calls).toEqual([]);
+      expect(seen.out()).toBe("Usage: service-kit alpha [--flag <value>]\n");
+      expect(seen.err()).toBe("");
+    },
+  );
+
+  it("prints the usage wherever the flag stands in the rest of the command line", async () => {
+    const calls: Call[] = [];
+    const seen = capture();
+    const code = await dispatch(
+      ["alpha", "--flag", "1", "--help"],
+      folder(true),
+      seen.io,
+      table(calls),
+    );
+    expect(code).toBe(0);
+    expect(calls).toEqual([]);
+    expect(seen.out()).toBe("Usage: service-kit alpha [--flag <value>]\n");
+  });
+
+  it.each(["--help", "-h"])(
+    "answers %s from the table, before it loads the module of the command",
+    async (flag) => {
+      const seen = capture();
+      const code = await dispatch(["never", flag], folder(false), seen.io, table([]));
+      expect(code).toBe(0);
+      expect(seen.out()).toBe(table([])[2]?.usage);
     },
   );
 

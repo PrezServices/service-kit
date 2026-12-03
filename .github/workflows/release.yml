@@ -4,9 +4,12 @@ name: Release
 # OpenID Connect token (npm trusted publishing), so the repository holds no npm token. npm records a
 # provenance statement for each version that links it to the commit and workflow that built it.
 #
-# Before the first release, on npmjs.com, the package @prez.services/service-kit must name this
-# repository and this workflow file as a trusted publisher, with publishing with `npm publish`
-# allowed. See https://docs.npmjs.com/trusted-publishers/.
+# npm can add a trusted publisher only to a package that already exists, so the first version does
+# not come from here. Publish it by hand from the release commit, after `make verify` passes there:
+# `npm publish --access public`. Then, on npmjs.com, the package @prez.services/service-kit must
+# name this repository and this workflow file as a trusted publisher, with publishing with
+# `npm publish` allowed. From then on, pushing a version tag publishes every version. This workflow
+# cannot publish a version that npm already has, so push no tag for that first version.
 on:
   push:
     tags: ["v*"]
@@ -70,4 +73,13 @@ jobs:
       - run: make verify
 
       # `make verify` leaves dist/ built from this checkout. npm publish packs the package folder.
-      - run: npm publish --provenance --access public
+      # A version with a pre-release part, such as 0.13.0-rc.1, goes out under the `next` tag, so it
+      # never becomes the version that `npm install` picks.
+      - name: Publish to npm
+        run: |
+          version=$(node -p "require('./package.json').version")
+          args=(--provenance --access public)
+          if [[ "$version" == *-* ]]; then
+            args+=(--tag next)
+          fi
+          npm publish "${args[@]}"

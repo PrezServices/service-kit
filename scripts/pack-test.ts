@@ -18,7 +18,9 @@ import { z } from "zod";
  * into a folder outside this repo, and proves from there what a service gets:
  *   (a) every exported subpath imports in plain Node,
  *   (b) a consumer file type-checks against the declarations under the strict tsconfig,
- *   (c) the installed `service-kit --help` lists every command of the table, and every command loads,
+ *   (c) the installed `service-kit --help` lists every command of the table, every command loads, and
+ *       `service-kit <command> --help` and `-h` print that command's usage and end with 0 on their
+ *       own, in an empty folder,
  *   (d) publint and Are The Types Wrong report no error for the tarball.
  * Run `pnpm run build` first. PACK_KEEP=1 keeps the temp folder, and its path is printed.
  * publint and attw run through node_modules/.bin, which knip does not read, so knip.json lists
@@ -226,7 +228,8 @@ export const results = [good, bad, wrong];
     fail("(b) types", typed.length === 0 ? "no export has a types path" : tail(checked));
   }
 
-  // (c) The installed command lists every command of its table, and each one loads.
+  // (c) The installed command lists every command of its table, each one loads, and each one answers
+  // `--help` and `-h` with its usage, from a folder that is no service.
   const commandsUrl = pathToFileURL(join(installed, "dist", "cli", "commands.js")).href;
   writeFileSync(
     join(consumer, "commands.mjs"),
@@ -240,18 +243,48 @@ console.log(JSON.stringify({ names: commands.map((command) => command.name), bad
 `,
   );
   const table = run("node", ["commands.mjs"], consumer);
-  const help = run(join(consumer, "node_modules", ".bin", "service-kit"), ["--help"], consumer);
+  const bin = join(consumer, "node_modules", ".bin", "service-kit");
+  const help = run(bin, ["--help"], consumer);
+  const empty = join(work, "empty");
+  mkdirSync(empty);
   if (table.status === 0) {
     const { names, bad } = Commands.parse(JSON.parse(table.stdout));
     const unlisted = names.filter(
       (command) => !help.stdout.split("\n").some((line) => line.trim().startsWith(`${command} `)),
     );
-    if (help.status === 0 && unlisted.length === 0 && bad.length === 0 && names.length > 0) {
-      pass("(c) commands", `--help lists all ${String(names.length)} commands and each one loads`);
+    // A command that ran instead of printing its usage may never end, so each run has a time limit.
+    const noUsage = names.flatMap((command) =>
+      ["--help", "-h"].flatMap((flag) => {
+        const ran = spawnSync(bin, [command, flag], {
+          cwd: empty,
+          encoding: "utf8",
+          env: { ...process.env, CI: "1" },
+          timeout: 30_000,
+          killSignal: "SIGKILL",
+        });
+        const ended = ran.error === undefined && ran.signal === null && ran.status === 0;
+        return ended && ran.stderr === "" && ran.stdout.includes(`service-kit ${command}`)
+          ? []
+          : [
+              `${command} ${flag} (exit ${String(ran.status)}${ran.error === undefined ? "" : `, ${ran.error.message}`})`,
+            ];
+      }),
+    );
+    if (
+      help.status === 0 &&
+      unlisted.length === 0 &&
+      bad.length === 0 &&
+      noUsage.length === 0 &&
+      names.length > 0
+    ) {
+      pass(
+        "(c) commands",
+        `--help lists all ${String(names.length)} commands, each one loads, and each prints its usage for --help and -h`,
+      );
     } else {
       fail(
         "(c) commands",
-        `exit ${String(help.status)}; not listed by --help: [${unlisted.join(", ")}]; not loadable: [${bad.join("; ")}]`,
+        `exit ${String(help.status)}; not listed by --help: [${unlisted.join(", ")}]; not loadable: [${bad.join("; ")}]; no usage: [${noUsage.join("; ")}]`,
       );
     }
   } else {

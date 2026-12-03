@@ -1,14 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { usages } from "../lib/usage.ts";
 import { ConfigFileError, configProblems } from "../lib/worker-ids.ts";
 
-const usage = `Usage: service-kit refuse-unbootstrapped [--root <dir>]
-
-Fails when wrangler.jsonc still holds the template's database id or rate-limit namespace id, or
-holds ones that belong to another Worker. The deploy workflow runs it before it builds or publishes
-anything. --root is the service's folder, the current one by default.
-`;
+const usage = usages["refuse-unbootstrapped"];
 
 /**
  * What stops a deploy of the `wrangler.jsonc` in `text`, one sentence each. None when it may go.

@@ -5,12 +5,9 @@ import { parseArgs } from "node:util";
 import { type ParseError, parse as parseJsonc } from "jsonc-parser";
 import { z } from "zod";
 import { checkSecrets } from "../lib/secrets-manifest.ts";
+import { usages } from "../lib/usage.ts";
 
-const usage = `Usage: service-kit secrets-check [--root <dir>]
-
-Fails when the secrets the Worker reads, secrets.json, secrets.required in wrangler.jsonc and the
-README's "Manual secrets" list disagree. --root is the service's folder, the service root by default.
-`;
+const usage = usages["secrets-check"];
 
 const Config = z.object({ requiredBindings: z.array(z.string()) });
 

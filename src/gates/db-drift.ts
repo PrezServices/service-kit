@@ -26,10 +26,9 @@ import { parseArgs } from "node:util";
  *   is closed for this run, so that is what a rename ends in.
  * - A message this script does not know. Only the one sentence that means "no change" passes.
  *
- * Usage: service-kit db-drift [--root <project folder>]. The folder holds drizzle.config.ts,
- * drizzle.pg.config.ts, src/, migrations/d1/ and migrations/pg/. It is the service's own folder
- * unless given. drizzle-kit is the one installed in the nearest `node_modules` at or above the
- * service, where it is a peer dependency of the kit.
+ * `--root` is the service's own folder unless given. It holds drizzle.config.ts,
+ * drizzle.pg.config.ts, src/, migrations/d1/ and migrations/pg/. drizzle-kit is the one installed in
+ * the nearest `node_modules` at or above the service, where it is a peer dependency of the kit.
  */
 
 const unchanged = "No schema changes, nothing to migrate";

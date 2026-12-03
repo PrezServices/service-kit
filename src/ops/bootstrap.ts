@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { type ConfigFile, missingCredentials, runSteps } from "../lib/bootstrap-steps.ts";
 import { generatedSecrets, parseManifest } from "../lib/secrets-manifest.ts";
+import { usages } from "../lib/usage.ts";
 import { wranglerIn } from "../lib/wrangler.ts";
 import { wranglerPort } from "../lib/wrangler-port.ts";
 
@@ -15,15 +16,7 @@ import { wranglerPort } from "../lib/wrangler-port.ts";
  * Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment.
  */
 
-const usage = `Usage: service-kit bootstrap
-
-Creates the D1 database near Chile (location hint wnam), turns read replication on for it, writes
-its id and the rate-limit namespace ids into wrangler.jsonc, creates each queue the Worker consumes and the dead letter queue it names (a message stays in
-each for two days, which needs Workers Paid), and sets the generated secrets of secrets.json on the
-Worker. Each step is done only if it is missing, so a second run changes nothing. A service that
-only publishes consumes no queue, and creates none. Needs CLOUDFLARE_API_TOKEN and
-CLOUDFLARE_ACCOUNT_ID.
-`;
+const usage = usages.bootstrap;
 
 /** `wrangler.jsonc` on disk. A write goes to a new file first, so a crash cannot leave half of it. */
 const wranglerFile = (path: string): ConfigFile => ({

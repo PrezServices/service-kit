@@ -2,17 +2,9 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { Health } from "../core/zod/health.ts";
+import { usages } from "../lib/usage.ts";
 
-const usage = `Usage: service-kit smoke-deployment [--output <file>] [--url <url>]
-                                    [--attempts <n>] [--pause-ms <ms>]
-
-Calls GET /health on the Worker a deploy just published and fails unless it answers status "ok"
-and the version id that deploy made. --output is the file wrangler wrote with
-WRANGLER_OUTPUT_FILE_PATH, and defaults to that variable. The address to call comes from the same
-file: the workers.dev target, or else the first target that is a URL or a host. --url calls that
-address instead. It tries 30 times, 3000 ms apart, unless --attempts and
---pause-ms say otherwise: a new workers.dev address takes a moment to answer.
-`;
+const usage = usages["smoke-deployment"];
 
 /** How long to wait for the new version: how many calls to make, and how long to leave between them. */
 export interface Pace {

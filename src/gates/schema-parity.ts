@@ -31,8 +31,7 @@ import * as kitSqlite from "../core/d1/schema.ts";
  * The tables of the kit (`core/d1/schema.ts` and its mirror) are compared as well as the service's own,
  * which are the `schema.ts` and `schema.pg.ts` of `src/adapters/d1/`.
  *
- * Usage: service-kit schema-parity [--root <project folder>]. The folder is the service's own
- * unless given.
+ * `--root` is the service's own folder unless given.
  */
 
 /** The columns the mirror holds as `bigint` where `schema.ts` has an `integer`, as `table.column`. */

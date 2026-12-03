@@ -6,19 +6,12 @@ import { queueNameFor } from "../core/queue-names.ts";
 import { missingCredentials } from "../lib/bootstrap-steps.ts";
 import { PermissionDenied } from "../lib/permission-denied.ts";
 import { readServiceFiles } from "../lib/service-files.ts";
+import { usages } from "../lib/usage.ts";
 import type { WorkerConfig } from "../lib/worker-ids.ts";
 import { wranglerIn } from "../lib/wrangler.ts";
 import { WranglerFailed, type WranglerPort, wranglerPort } from "../lib/wrangler-port.ts";
 
-const usage = `Usage: service-kit check-queues [--require] [--root <dir>]
-
-Checks that the queue of each subscriber in subscriptions.json exists in the Cloudflare account, and
-fails naming each one that does not. This service never creates a queue: the subscriber does, with
-make bootstrap in its own repo. Needs CLOUDFLARE_API_TOKEN, with the permission Account, Queues,
-Read, and CLOUDFLARE_ACCOUNT_ID. Without them the check is skipped, so make verify still passes on a
-machine that cannot reach the account. --require makes missing credentials a failure, which is what
-the deploy wants. --root is the service's folder, the service root by default.
-`;
+const usage = usages["check-queues"];
 
 /** A registered subscriber and the queue it owns for this service. */
 export interface SubscriberQueue {
