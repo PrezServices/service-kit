@@ -524,6 +524,33 @@ describe("the rules a service runs against the installed package", () => {
     };
   };
 
+  /** The rules `file` breaks, when `files` sit in a service beside a port, a domain file and two other adapters. */
+  const brokenBy = async (file: string, files: Record<string, string>): Promise<string[]> => {
+    const report = await runBoundaries(
+      writeTree({
+        ...fakePackages(),
+        ...fakeKit(["core/ids"], true),
+        "src/ports/mail.ts": "export {};\n",
+        "src/domain/mail.ts": "export {};\n",
+        "src/adapters/cloudflare-email/helper.ts": "export {};\n",
+        "src/adapters/memory/store.ts": "export {};\n",
+        "src/adapters/rest/route.ts": "export {};\n",
+        ...files,
+      }),
+      ["src"],
+      {},
+      serviceConfig,
+    );
+    expect(report.uncruised).toEqual([]);
+    return [
+      ...new Set(
+        report.violations
+          .filter((violation) => violation.from === file)
+          .map((violation) => violation.rule),
+      ),
+    ].toSorted(byName);
+  };
+
   const kitIds: Record<KitId, string> = {
     core: "core/ids",
     coreD1: "core/d1/session",
@@ -707,6 +734,63 @@ describe("the rules a service runs against the installed package", () => {
       expect(
         [...new Set(report.violations.map((violation) => violation.rule))].toSorted(byName),
       ).toEqual([...expected].toSorted(byName));
+    });
+  });
+
+  describe("an adapter over a Cloudflare email binding, in src/adapters/cloudflare-email", () => {
+    const adapter = "src/adapters/cloudflare-email/send-mail.ts";
+
+    it("may import the ports, the domain, the kit's core and its own folder, and nothing is reported", async () => {
+      expect(
+        await brokenBy(adapter, {
+          [adapter]: imports([
+            "../../ports/mail.ts",
+            "../../domain/mail.ts",
+            "./helper.ts",
+            specifierOf("core/ids"),
+          ]),
+        }),
+      ).toEqual([]);
+    });
+
+    it.each([
+      ["zod", ["adapter-imports-only-its-technology-packages"]],
+      ["hono", ["adapter-imports-only-its-technology-packages"]],
+      ["jsonc-parser", ["adapter-imports-only-its-technology-packages"]],
+      [
+        "drizzle-orm",
+        ["adapter-imports-only-its-technology-packages", "drizzle-only-in-database-folders"],
+      ],
+      ["node:fs", ["adapter-imports-only-its-technology-packages"]],
+    ] as const)("may not import the package %s", async (specifier, expected) => {
+      expect(await brokenBy(adapter, { [adapter]: imports([specifier]) })).toEqual(
+        [...expected].toSorted(byName),
+      );
+    });
+
+    it("may not import another adapter", async () => {
+      expect(await brokenBy(adapter, { [adapter]: imports(["../memory/store.ts"]) })).toEqual([
+        "adapter-imports-only-own-ports-domain-core",
+      ]);
+    });
+
+    it("is not imported by another adapter, by the domain or by a REST adapter", async () => {
+      const target = "../cloudflare-email/helper.ts";
+      expect(
+        await brokenBy("src/adapters/memory/store.ts", {
+          "src/adapters/memory/store.ts": imports([target]),
+        }),
+      ).toEqual(["adapter-imports-only-own-ports-domain-core"]);
+      expect(
+        await brokenBy("src/domain/mail.ts", {
+          "src/domain/mail.ts": imports(["../adapters/cloudflare-email/helper.ts"]),
+        }),
+      ).toEqual(["domain-imports-only-itself"]);
+      expect(
+        await brokenBy("src/adapters/rest/route.ts", {
+          "src/adapters/rest/route.ts": imports(["../cloudflare-email/helper.ts"]),
+        }),
+      ).toEqual(["no-driving-adapter-imports-driven-adapter"]);
     });
   });
 

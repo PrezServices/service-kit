@@ -9,6 +9,14 @@ export interface Verdict {
 /** Which entry of the built worker a call goes through. */
 export type Entry = "public" | "internal";
 
+/**
+ * What a service states a route answers to the smoke's empty call, by route name and entry. A route
+ * or an entry it leaves out keeps the answer the kit expects of that kind of route.
+ */
+export type SmokeAnswers = Readonly<
+  Record<string, { readonly public?: number; readonly internal?: number }>
+>;
+
 /** What a service's smoke scenario may use of the run it is part of. */
 interface SmokeRun {
   /** Calls `route` on the built worker through `entry`, with every `:param` of its path set to a sample id. */
@@ -46,4 +54,50 @@ export const judge = (
     return { line, failure: `${label} answered a body the contract refuses: ${text}` };
   }
   return { line, failure: undefined };
+};
+
+/**
+ * The status the smoke expects of the empty call to a route of the table through `entry`: the one
+ * the service states, else the kit's default. By default a public caller is answered 404 by an
+ * internal route, 401 by a route that asks for a key, a signature or the contract key, and 200 by
+ * any other, and an internal caller is answered 200.
+ */
+export const expectedStatus = (
+  entry: Entry,
+  call: {
+    readonly name: string;
+    readonly route: Route;
+    /** Whether the route is the `contract` route of the table. */
+    readonly contract: boolean;
+  },
+  answers: SmokeAnswers = {},
+): number => {
+  const stated = answers[call.name]?.[entry];
+  if (stated !== undefined) {
+    return stated;
+  }
+  if (entry === "internal") {
+    return 200;
+  }
+  if (call.route.internal) {
+    return 404;
+  }
+  return call.route.auth || call.route.signature !== undefined || call.contract ? 401 : 200;
+};
+
+/**
+ * The check of the body an internal route answers with `status`: the schema the route declares
+ * for that status. A 200 the route declares no schema for is refused, as the smoke always has. Any
+ * other status with no declared schema gets no body check, because a route lists its refusals as
+ * error codes, not as responses.
+ */
+export const internalBodyCheck = (
+  route: Route,
+  status: number,
+): ((body: unknown) => boolean) | undefined => {
+  const schema = route.responses[status];
+  if (schema !== undefined) {
+    return (body) => schema.safeParse(body).success;
+  }
+  return status === 200 ? () => false : undefined;
 };

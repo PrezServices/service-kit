@@ -110,7 +110,7 @@ import type { KitConfig } from "@prez.services/service-kit/lib/kit-config";
 export const kitConfig = {
   api: { /* the route table, the error table and the OpenAPI info */ },
   events: { /* title, schemas, versions, older, publishedFolder */ },
-  smoke: { /* secrets, scenario */ },
+  smoke: { /* secrets, scenario, answers */ },
   registry: { repository: "your-org/registry", owner: "your-org" },
 } satisfies KitConfig;
 ```
@@ -119,9 +119,45 @@ export const kitConfig = {
 | --------------------- | --------------------------------------------------------------------------------------- |
 | `api`                 | The route table that the app, the client and the OpenAPI file read. It must have `health` and `contract` routes. |
 | `events`              | The title and schemas of the events the service publishes, every served version of each, how to derive an older version from the newest, and the folder `contract` writes the published files to. |
-| `smoke`               | The secrets written to the built Worker's `.dev.vars`, and the scenario that checks the service's own routes. |
+| `smoke`               | The secrets written to the built Worker's `.dev.vars`, the scenario that checks the service's own routes, and the answers a route gives to the smoke's empty call when they differ from the default. |
 | `registry.repository` | The GitHub repository that holds the registry's `services.json`, as `owner/name`.       |
 | `registry.owner`      | The GitHub owner of the services' repositories. `rotate-contract-key` writes each service's secret to `owner/<service>`. |
+
+### What the smoke expects of each route
+
+`smoke` calls every route of the table with an empty call and checks the status it answers. With no
+`smoke.answers`, it expects:
+
+| Caller   | Route                                                                | Status |
+| -------- | -------------------------------------------------------------------- | ------ |
+| public   | an internal route                                                    | 404    |
+| public   | a route with `auth`, a `signature`, or the `contract` route          | 401    |
+| public   | any other route                                                      | 200    |
+| internal | an internal route                                                    | 200    |
+
+A route that answers something else to an empty call, such as a public route that checks its body
+before it does anything, states the status in `smoke.answers`, by route name and caller:
+
+```ts
+smoke: {
+  secrets: { /* ... */ },
+  scenario: async (run) => [ /* ... */ ],
+  answers: {
+    // A public route with no API key that refuses an empty body as a bad request.
+    signIn: { public: 400 },
+  },
+},
+```
+
+`public` is the status when the smoke calls the route as a public caller, and `internal` is the
+status when it calls the route as an internal caller. A route or a caller left out keeps its
+default. The smoke fails with the route, the caller and both statuses, the stated one and the one
+received, when the route answers anything else.
+
+The config load refuses an answer that cannot hold: a name that is not a route of `contract/api.ts`,
+a status that is not an integer from 100 to 599, and an `internal` answer for a route that is not
+internal, because the smoke calls only an internal route as an internal caller. The message names
+the route.
 
 `registry` has no default. A `kit.config.ts` without it, or with a value that is not a GitHub name,
 makes every command that loads the config fail with a message that says which field is wrong.
@@ -145,6 +181,11 @@ A service keeps, at fixed places under its root, the files that describe it:
 - `.dependency-cruiser.mjs`, `biome.json`, `knip.json`, `stryker.config.json` and
   `vitest.config.ts`, with the rules and settings of its own;
 - its tests, including `tests/smoke/wrangler.jsonc` for the smoke caller.
+
+The adapters of a service sit in `src/adapters/<technology>/`, and `boundaries` knows these
+technology folders: `d1`, `memory`, `postgres`, `http-*`, `cloudflare-email` and `events`. A file in
+`src/adapters/cloudflare-email/` may import the ports, the domain and the kit's core modules, and no
+package; another adapter, a REST adapter and the domain may not import it.
 
 No module of the package works out a root from where it is installed. The command finds the root
 once and hands it to each gate.

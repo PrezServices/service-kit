@@ -7,7 +7,13 @@ import { Health } from "../core/zod/health.ts";
 import type { Route } from "../core/zod/route.ts";
 import { startBuiltWorker } from "../lib/built-worker.ts";
 import { loadKitConfig } from "../lib/kit-config.ts";
-import { type Entry, judge, type Verdict } from "../lib/smoke-check.ts";
+import {
+  type Entry,
+  expectedStatus,
+  internalBodyCheck,
+  judge,
+  type Verdict,
+} from "../lib/smoke-check.ts";
 import { usages } from "../lib/usage.ts";
 import { runWrangler, targetFlags } from "../lib/wrangler.ts";
 
@@ -61,13 +67,13 @@ export const run = async (argv: readonly string[], root: string): Promise<number
     return key;
   };
 
-  /** A public caller with no key: `GET /contract` has no API key, and a rule of its own that refuses it. */
-  const expectedPublicStatus = (route: Route): number => {
-    if (route.internal) {
-      return 404;
-    }
-    return route.auth || route.signature !== undefined || route === api.routes.contract ? 401 : 200;
-  };
+  /**
+   * What the empty call to a route answers through `entry`: what the service states in
+   * `smoke.answers`, else the kit's default. By default `GET /contract` has no API key and a rule of
+   * its own that refuses a public caller.
+   */
+  const expectedAnswer = (entry: Entry, name: string, route: Route): number =>
+    expectedStatus(entry, { name, route, contract: route === api.routes.contract }, smoke.answers);
 
   const contractKey = await devContractKey();
   const state = await mkdtemp(join(tmpdir(), "service-smoke-"));
@@ -108,14 +114,16 @@ export const run = async (argv: readonly string[], root: string): Promise<number
             ...(route.method === "GET" ? {} : { body: "{}" }),
           });
           const text = await response.text();
+          const expected = expectedAnswer("public", name, route);
+          const readsHealth = route === api.routes.health && expected === 200;
           const verdict = judge(
             `${route.method} ${route.path} (${name}) as a public caller`,
             response,
             text,
-            expectedPublicStatus(route),
-            route === api.routes.health ? (body) => Health.safeParse(body).success : undefined,
+            expected,
+            readsHealth ? (body) => Health.safeParse(body).success : undefined,
           );
-          return route === api.routes.health && verdict.failure === undefined
+          return readsHealth && verdict.failure === undefined
             ? { line: `${verdict.line}\n     health body ${text}`, failure: undefined }
             : verdict;
         }),
@@ -128,12 +136,13 @@ export const run = async (argv: readonly string[], root: string): Promise<number
               headers: { "content-type": "application/json" },
             });
             const text = await response.text();
+            const expected = expectedAnswer("internal", name, route);
             return judge(
               `${route.method} ${route.path} (${name}) as an internal caller`,
               response,
               text,
-              200,
-              (body) => route.responses[200]?.safeParse(body).success ?? false,
+              expected,
+              internalBodyCheck(route, expected),
             );
           }),
       );
