@@ -141,7 +141,7 @@ before it does anything, states the status in `smoke.answers`, by route name and
 ```ts
 smoke: {
   secrets: { /* ... */ },
-  scenario: { /* ... */ },
+  scenario: async (run) => [ /* ... */ ],
   answers: {
     // A public route with no API key that refuses an empty body as a bad request.
     signIn: { public: 400 },
