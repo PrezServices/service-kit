@@ -1,6 +1,6 @@
 {
   "name": "@prez.services/service-kit",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "The kit of a Cloudflare Worker service: ports and adapters for D1, Postgres and memory, the event outbox and inbox, the contract builders, and the service-kit command with its gates.",
   "license": "MIT",
   "repository": {

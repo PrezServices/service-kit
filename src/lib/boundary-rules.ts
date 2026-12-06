@@ -66,6 +66,7 @@ const technologies = {
     shares: [storedItemFile, postgresSchemaMirrorFile],
   },
   "http-*": { packages: [], adapter: true },
+  "cloudflare-email": { packages: [], adapter: true },
   events: { packages: [], adapter: true },
   zod: { packages: ["zod"], adapter: false },
   hono: { packages: ["hono"], adapter: false },

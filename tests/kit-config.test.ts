@@ -193,3 +193,112 @@ describe("the registry of a kit config, which has no default", () => {
     await expect(loadKitConfig(root)).rejects.not.toThrow(registryMessage);
   });
 });
+
+/**
+ * The text of a `kit.config.ts` whose route table has an open public route, `signIn`, and an
+ * internal one, `sync`, and whose `smoke.answers` is `answers`, which is source text.
+ */
+const withAnswers = (answers: string): string => `
+const route = (internal) => ({ method: "POST", path: "/x", auth: false, internal, request: {}, responses: {}, errors: [] });
+export const kitConfig = {
+  api: { routes: { health: route(false), contract: route(false), signIn: route(false), sync: route(true) } },
+  events: {},
+  smoke: { answers: ${answers} },
+  registry: { repository: "acme/registry", owner: "acme" },
+};
+`;
+
+const answersMessage = "kit.config.ts must export `kitConfig` with a valid `smoke.answers`: ";
+const notAStatus = (name: string, entry: string): string =>
+  `smoke.answers.${name}.${entry} must be an HTTP status.`;
+const notARoute = (name: string): string =>
+  `smoke.answers names ${name}, which is not a route of contract/api.ts.`;
+
+describe("the answers a kit config states for the smoke", () => {
+  it("hands back the answers it was given, for a public route and an internal one", async () => {
+    const root = await serviceWith(
+      withAnswers("{ signIn: { public: 400 }, sync: { public: 404, internal: 401 } }"),
+    );
+    expect((await loadKitConfig(root)).smoke.answers).toEqual({
+      signIn: { public: 400 },
+      sync: { public: 404, internal: 401 },
+    });
+  });
+
+  it.each([
+    ["no answers", "undefined"],
+    ["an empty table of answers", "{}"],
+    ["a route with no entry stated", "{ signIn: {} }"],
+  ])("loads a config with %s", async (_what, answers) => {
+    const root = await serviceWith(withAnswers(answers));
+    await expect(loadKitConfig(root)).resolves.toBeDefined();
+  });
+
+  it.each([100, 200, 400, 401, 599])("accepts the status %i", async (status) => {
+    const root = await serviceWith(withAnswers(`{ signIn: { public: ${status} } }`));
+    await expect(loadKitConfig(root)).resolves.toBeDefined();
+  });
+
+  it("refuses a route that contract/api.ts does not have, and names it", async () => {
+    const root = await serviceWith(withAnswers("{ signOn: { public: 400 } }"));
+    await expect(loadKitConfig(root)).rejects.toThrow(`${answersMessage}${notARoute("signOn")}`);
+  });
+
+  it.each(["toString", "constructor", "hasOwnProperty", "__proto__"])(
+    "refuses %s, which every object has and no route is",
+    async (name) => {
+      const root = await serviceWith(withAnswers(`{ ["${name}"]: { public: 400 } }`));
+      await expect(loadKitConfig(root)).rejects.toThrow(`${answersMessage}${notARoute(name)}`);
+    },
+  );
+
+  it.each([
+    ["99", "99"],
+    ["0", "0"],
+    ["a negative status", "-200"],
+    ["600", "600"],
+    ["a status with a fraction", "200.5"],
+    ["not a number", "NaN"],
+    ["infinity", "Infinity"],
+    ["a status written as text", '"200"'],
+    ["null", "null"],
+    ["true", "true"],
+  ])("refuses %s as the status of a public answer", async (_what, status) => {
+    const root = await serviceWith(withAnswers(`{ signIn: { public: ${status} } }`));
+    await expect(loadKitConfig(root)).rejects.toThrow(
+      `${answersMessage}${notAStatus("signIn", "public")}`,
+    );
+  });
+
+  it("names the entry that has the wrong status, for an internal route", async () => {
+    const root = await serviceWith(withAnswers("{ sync: { public: 404, internal: 700 } }"));
+    await expect(loadKitConfig(root)).rejects.toThrow(
+      `${answersMessage}${notAStatus("sync", "internal")}`,
+    );
+    await expect(loadKitConfig(root)).rejects.not.toThrow(notAStatus("sync", "public"));
+  });
+
+  it("refuses an internal answer for a route that no internal caller is sent to, and names it", async () => {
+    const root = await serviceWith(withAnswers("{ signIn: { internal: 401 } }"));
+    await expect(loadKitConfig(root)).rejects.toThrow(
+      `${answersMessage}smoke.answers.signIn.internal is stated for a route that is not internal, so the smoke never calls it as an internal caller.`,
+    );
+  });
+
+  it("names every problem, joined by a space, in the order of the answers", async () => {
+    const root = await serviceWith(
+      withAnswers("{ signIn: { public: 99 }, nowhere: { public: 400 }, sync: { internal: 1000 } }"),
+    );
+    await expect(loadKitConfig(root)).rejects.toThrow(
+      `${answersMessage}${notAStatus("signIn", "public")} ${notARoute("nowhere")} ${notAStatus("sync", "internal")}`,
+    );
+  });
+
+  it("checks the answers after the registry, so a wrong registry is the first thing said", async () => {
+    const root = await serviceWith(
+      withAnswers("{ nowhere: { public: 400 } }").replace('"acme/registry"', '"registry"'),
+    );
+    await expect(loadKitConfig(root)).rejects.toThrow(registryMessage);
+    await expect(loadKitConfig(root)).rejects.not.toThrow(answersMessage);
+  });
+});
