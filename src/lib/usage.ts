@@ -25,6 +25,15 @@ Fails unless each event fixture under tests/fixtures/events/ matches the publish
 type and version, which it reads from the folder events.publishedFolder names in kit.config.ts. A
 published file that cannot be read as a schema fails too. It takes no option.
 `,
+  "check-queues": `Usage: service-kit check-queues [--require] [--root <dir>]
+
+Checks that the queue of each subscriber in subscriptions.json exists in the Cloudflare account, and
+fails naming each one that does not. This service never creates a queue: the subscriber does, with
+make bootstrap in its own repo. Needs CLOUDFLARE_API_TOKEN, with the permission Account, Queues,
+Read, and CLOUDFLARE_ACCOUNT_ID. Without them the check is skipped, so make verify still passes on a
+machine that cannot reach the account. --require makes missing credentials a failure, which is what
+the deploy wants. --root is the service's folder, the service root by default.
+`,
   "db-drift": `Usage: service-kit db-drift [--root <dir>]
 
 Fails when the Drizzle schemas and the migrations disagree. It asks drizzle-kit to generate the next
@@ -104,6 +113,11 @@ order with their types, nullability and defaults, the primary key, the unique co
 indexes must match. It reads the tables of the kit as well as the service's own, in src/adapters/d1/.
 --root is the service's folder, the service root by default.
 `,
+  "secrets-check": `Usage: service-kit secrets-check [--root <dir>]
+
+Fails when the secrets the Worker reads, secrets.json, secrets.required in wrangler.jsonc and the
+README's "Manual secrets" list disagree. --root is the service's folder, the service root by default.
+`,
   smoke: `Usage: service-kit smoke
 
 Starts the Worker the service already built (make build) with wrangler dev on a free port, and calls
@@ -122,10 +136,41 @@ stryker.config.json sets the score the run has to reach, so a surviving mutant t
 under it fails the run. With no changed domain file there is nothing to mutate and the run passes.
 make mutate runs every file the config lists, which is slower.
 `,
+  bootstrap: `Usage: service-kit bootstrap
+
+Creates the D1 database near Chile (location hint wnam), turns read replication on for it, writes
+its id and the rate-limit namespace ids into wrangler.jsonc, creates each queue the Worker consumes and the dead letter queue it names (a message stays in
+each for two days, which needs Workers Paid), and sets the generated secrets of secrets.json on the
+Worker. Each step is done only if it is missing, so a second run changes nothing. A service that
+only publishes consumes no queue, and creates none. Needs CLOUDFLARE_API_TOKEN and
+CLOUDFLARE_ACCOUNT_ID.
+`,
+  migrate: `Usage: service-kit migrate [--remote | --persist-to <folder>]
+
+Applies migrations/d1/ to the D1 database bound as DB in the service, with wrangler d1 migrations
+apply. It applies them to the local database unless --remote names the one in the account.
+--persist-to is the folder of the local database. It needs wrangler in the service.
+`,
   admin: `Usage:
   service-kit admin keys create <name> [--remote | --persist-to <folder>]
   service-kit admin keys revoke <keyId> [--remote | --persist-to <folder>]
   service-kit admin keys list [--remote | --persist-to <folder>]
+`,
+  "refuse-unbootstrapped": `Usage: service-kit refuse-unbootstrapped [--root <dir>]
+
+Fails when wrangler.jsonc still holds the template's database id or rate-limit namespace id, or
+holds ones that belong to another Worker. The deploy workflow runs it before it builds or publishes
+anything. --root is the service's folder, the current one by default.
+`,
+  "smoke-deployment": `Usage: service-kit smoke-deployment [--output <file>] [--url <url>]
+                                    [--attempts <n>] [--pause-ms <ms>]
+
+Calls GET /health on the Worker a deploy just published and fails unless it answers status "ok"
+and the version id that deploy made. --output is the file wrangler wrote with
+WRANGLER_OUTPUT_FILE_PATH, and defaults to that variable. The address to call comes from the same
+file: the workers.dev target, or else the first target that is a URL or a host. --url calls that
+address instead. It tries 30 times, 3000 ms apart, unless --attempts and
+--pause-ms say otherwise: a new workers.dev address takes a moment to answer.
 `,
   "serve-memory": `Usage: service-kit serve-memory
 

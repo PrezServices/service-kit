@@ -58,16 +58,11 @@ const reasonFor = (run: Ran): string => {
 
 /** Runs one statement and returns the rows it answered. Throws a `Stop` when it did not run. */
 const execute = (root: string, target: Target, statement: string): readonly unknown[] => {
-  const run = runWrangler(root, [
-    "d1",
-    "execute",
-    "DB",
-    ...targetFlags(target),
-    "--yes",
-    "--json",
-    "--command",
-    statement,
-  ]);
+  const run = runWrangler(
+    root,
+    ["d1", "execute", "DB", ...targetFlags(target), "--yes", "--json", "--command", statement],
+    true,
+  );
   if (run.error !== undefined) {
     throw new Stop(`could not start wrangler: ${run.error.message}`, 1);
   }

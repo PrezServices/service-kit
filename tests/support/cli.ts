@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /** The `service-kit` command, run from source: Node strips the types of `.ts` files outside `node_modules`. */
@@ -19,6 +20,13 @@ export const stubKitConfig = `export const kitConfig = {
 /** Writes the stub `kit.config.ts` into `folder`, which makes it a service root for the command. */
 export const writeStubConfig = (folder: string): void => {
   writeFileSync(join(folder, "kit.config.ts"), stubKitConfig);
+};
+
+/** A new temp folder that is a service root: it holds a stub `kit.config.ts`. */
+export const serviceFolder = (prefix: string): string => {
+  const folder = mkdtempSync(join(tmpdir(), prefix));
+  writeStubConfig(folder);
+  return folder;
 };
 
 interface Ran {

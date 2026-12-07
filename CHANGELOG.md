@@ -1,6 +1,66 @@
 # Changelog
 
+## 0.14.1
+
+0.14.0 was meant to remove only what reads another service. It also removed commands that work on
+the service's own repository and its own Cloudflare account, by mistake. This release restores
+them. A service skips 0.14.0 and goes from 0.13.0 to 0.14.1.
+
+### Restored
+
+Each is back as it was in 0.13.0, with the same options, output, exit codes and package paths:
+
+- `service-kit bootstrap`, `service-kit migrate`, `service-kit check-queues`,
+  `service-kit secrets-check`, `service-kit refuse-unbootstrapped` and
+  `service-kit smoke-deployment`, with their `--help` text and their README rows.
+- The package paths `@prez.services/service-kit/lib/bootstrap-steps`,
+  `@prez.services/service-kit/lib/permission-denied`,
+  `@prez.services/service-kit/lib/secrets-manifest`,
+  `@prez.services/service-kit/lib/worker-ids` (with `readWorkerConfig`),
+  `@prez.services/service-kit/lib/workers-paid-required` and
+  `@prez.services/service-kit/lib/wrangler-port`, and the modules behind the commands:
+  `lib/cloudflare-api`, `lib/curl` and `lib/service-files`.
+
+None of them reads a registry, another repository or another service, and none needs
+`REGISTRY_TOKEN`, `REGISTRY_FILE` or a `CONTRACT_READ_KEY` repository secret. `CONTRACT_READ_KEY`
+as a Worker secret, the key of the service's own `GET /contract`, is a manual secret of
+`secrets.json` like any other, and `secrets-check` holds it to the README and `wrangler.jsonc`.
+
+### Still removed
+
+These stay removed, as 0.14.0 removed them:
+
+- `service-kit contracts check` and `service-kit contracts live`.
+- `service-kit bindings check` and `service-kit bindings generate`.
+- `service-kit rotate-contract-key`.
+- The `registry` field of `kit.config.ts`, the `RegistryConfig` type, and the `REGISTRY_TOKEN` and
+  `REGISTRY_FILE` environment variables.
+- The package paths `@prez.services/service-kit/gates/contracts`,
+  `@prez.services/service-kit/ops/bindings` and `@prez.services/service-kit/lib/binding-drift`.
+- The `ContractGates` TLA+ model in `formal/`.
+
+`service-kit contract generate` and `service-kit contract check` run as before: `contract check`
+still classifies each change to a published event version and still holds each type to the
+two-version window.
+
+### Upgrading a service
+
+- Go from 0.13.0 to 0.14.1. Skip 0.14.0.
+- Drop `registry` from `kit.config.ts`. The config load does not read it, and `satisfies KitConfig`
+  reports it as an unknown property.
+- Stop calling `contracts`, `bindings` and `rotate-contract-key`: remove the Makefile targets
+  `contracts-check`, `contracts-live`, `rotate-contract-key`, `bindings` and `bindings-check`, and
+  every script, hook or workflow step that runs one of them. Stop setting `REGISTRY_TOKEN` and
+  `REGISTRY_FILE`.
+- A service that already moved to 0.14.0 and replaced `bootstrap`, `migrate`, `check-queues`,
+  `secrets-check`, `refuse-unbootstrapped` or `smoke-deployment` with its own script can keep the
+  script or go back to the command.
+
 ## 0.14.0
+
+Skip this version: it removed commands that work on the service's own repository and Cloudflare
+account, which 0.14.1 restores. The list below says what 0.14.0 removed, and 0.14.1 says which of
+those stay removed.
 
 The kit is the outer layer of the hexagon: the runtime under `src/core/` and the code-quality gates
 that run on the service's own source. It is its own package and has nothing to do with the outside
