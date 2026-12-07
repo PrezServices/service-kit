@@ -562,7 +562,6 @@ describe("the rules a service runs against the installed package", () => {
     coreHono: "core/hono/target",
     kitLib: "lib/kit-config",
     kitGates: "gates/contract",
-    kitOps: "ops/bindings",
   };
 
   const kitTargets = [
@@ -576,7 +575,6 @@ describe("the rules a service runs against the installed package", () => {
     "coreHono",
     "kitLib",
     "kitGates",
-    "kitOps",
   ] as const;
   type KitId = (typeof kitTargets)[number];
 
@@ -627,7 +625,7 @@ describe("the rules a service runs against the installed package", () => {
       } else {
         refused.add(rules.innerKit);
       }
-    } else if (target === "kitLib" || target === "kitGates" || target === "kitOps") {
+    } else if (target === "kitLib" || target === "kitGates") {
       refused.add(rules.serviceKitCore);
     }
     if (target === "coreD1Database" && !d1Importers.has(importer)) {

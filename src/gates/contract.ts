@@ -1,6 +1,8 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
+import { type ParseError, parse, printParseErrorCode } from "jsonc-parser";
+import { z } from "zod";
 import { newestOf, versionProblems } from "../core/event-versions.ts";
 import { fail, type Result } from "../core/result.ts";
 import { buildEventsSchema, buildPublishedSchemas } from "../core/zod/events-schema.ts";
@@ -11,7 +13,6 @@ import { buildContract, contractFile } from "../lib/contract-bundle.ts";
 import { type KitConfig, loadKitConfig } from "../lib/kit-config.ts";
 import { planPublished, subscriptionProblems } from "../lib/published-contract.ts";
 import { usages } from "../lib/usage.ts";
-import { ConfigFileError, readWorkerConfig } from "../lib/worker-ids.ts";
 
 /** A file `make contract` writes from the contract, by the path it has in the package. */
 interface GeneratedFile {
@@ -51,6 +52,28 @@ const readPublished = async (root: URL, publishedFolder: string): Promise<Map<st
   );
 };
 
+/** The file is not one this command can read. The message says what is wrong with it. */
+class ConfigFileError extends Error {}
+
+const WorkerNamed = z.looseObject({ name: z.string().min(1) });
+
+/** The Worker name `wrangler.jsonc` holds, which is the name of the service. Throws a `ConfigFileError`. */
+const readWorkerName = (text: string): string => {
+  const errors: ParseError[] = [];
+  const value: unknown = parse(text, errors, { allowTrailingComma: true });
+  const [first] = errors;
+  if (first !== undefined) {
+    throw new ConfigFileError(
+      `wrangler.jsonc is not valid JSON with comments: ${printParseErrorCode(first.error)} at offset ${first.offset}.`,
+    );
+  }
+  const named = WorkerNamed.safeParse(value);
+  if (!named.success) {
+    throw new ConfigFileError(`wrangler.jsonc has no Worker name: ${named.error.message}`);
+  }
+  return named.data.name;
+};
+
 /**
  * What `subscriptions.json` holds, read as the service `wrangler.jsonc` names, or one sentence for
  * each thing that stops it being read.
@@ -64,7 +87,7 @@ const readSubscriptions = async (root: URL): Promise<Result<SubscriptionsFile, s
   }
   let service: string;
   try {
-    service = readWorkerConfig(await readFile(new URL("wrangler.jsonc", root), "utf8")).name;
+    service = readWorkerName(await readFile(new URL("wrangler.jsonc", root), "utf8"));
   } catch (error) {
     return fail([
       error instanceof ConfigFileError

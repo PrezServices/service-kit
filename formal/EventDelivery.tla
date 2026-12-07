@@ -48,8 +48,9 @@
    - x switches only when every event the publisher wrote before it served 2 has
      been applied or recorded. Such an event has a row at version 1 and none at
      version 2, so nothing can bring it back after x reads 2.
-   - The publisher retires version 1 only when x reads 2. That is the gate of the
-     contract (no live subscriber reads 1), as a precondition here.
+   - The publisher retires version 1 only when x reads 2: no live subscriber reads
+     1. The kit reads no other service, so it does not check this, and it is a
+     precondition here.
    The constants hold the rejected designs, each seen failing in variants.sh. The
    value after = is the design.
    Inbox = "pair" keys the inbox on (source, id). "id" keys it on the id alone,
@@ -73,7 +74,7 @@
    Not modelled: the queue's retention (a message gone after 24 hours on Workers
    Free, 172800 seconds on the design), the page size of the feed and the 100 rows
    a run takes for each subscriber, a third version (service-kit contract check refuses it) and a
-   subscriber that switches back. The first is why bootstrap asks for Workers Paid. *)
+   subscriber that switches back. The first is why a service needs Workers Paid. *)
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS Relays, MaxFaults, MaxAttempts,

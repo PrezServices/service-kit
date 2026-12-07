@@ -75,7 +75,7 @@ const repository = () => {
   const cwd = mkdtempSync(join(tmpdir(), "mutation-"));
   folders.push(cwd);
   git(cwd, "init", "--quiet", "--initial-branch=main");
-  write(cwd, "kit.config.ts", stubKitConfig());
+  write(cwd, "kit.config.ts", stubKitConfig);
   write(cwd, "src/domain/item.ts", "export const item = 1;\n");
   write(cwd, "src/core/clock.ts", "export const clock = 1;\n");
   write(cwd, ".gitignore", "src/domain/scratch.ts\n");

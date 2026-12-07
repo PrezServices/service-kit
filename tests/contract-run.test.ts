@@ -40,7 +40,6 @@ const configOf = (table: EventSchemas, older?: OlderData): KitConfig => ({
     publishedFolder: "contract/published",
   },
   smoke: { secrets: {}, scenario: () => Promise.resolve([]) },
-  registry: { repository: "acme/registry", owner: "acme" },
 });
 
 const runContract = (
@@ -806,7 +805,6 @@ export const kitConfig = {
     publishedFolder: "contract/published",
   },
   smoke: {},
-  registry: { repository: "acme/registry", owner: "acme" },
 };
 `;
 

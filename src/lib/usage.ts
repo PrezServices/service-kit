@@ -19,63 +19,11 @@ check     Fails when a written file differs from a fresh generation, when a publ
           changed in a way its readers cannot take, when a type serves more versions than the window
           allows, and when subscriptions.json sends an event type the service does not publish.
 `,
-  contracts: `Usage: service-kit contracts check|live [--stage production|dev] [--after-deploy] [--root <dir>]
-
-Two gates between this service and the services around it. The subscriber gate fails unless each
-type and version this service reads (the reads of contract/generated/contract.json) is served by its
-publisher. The publisher gate fails unless every type and version this service stops serving is no
-longer read by a registered service, and unless its producer bindings and subscriptions.json are
-exactly the registered services that read it.
-
-check   The gate of make verify. A publisher is read from its live /contract at its production URL
-        when CONTRACT_READ_KEY is set and the registry can be read, and otherwise from
-        ../<publisher>/contract/generated/contract.json, and skipped when neither exists. The
-        publisher gate is skipped without CONTRACT_READ_KEY, so make verify passes on a machine that
-        has none.
-live    The gate of a deploy and of CI. Both gates read the live /contract of each registered service
-        at its URL for --stage (production by default), and a service it cannot read fails. In GitHub
-        Actions it needs REGISTRY_TOKEN as well, and it fails at once, naming it, when it is not set.
-        --after-deploy words each failure as one found after the deploy, and ends by saying what to
-        do about it.
-
-Both read the registry services.json of registry.repository in kit.config.ts: REGISTRY_FILE names a
-copy to read instead, and otherwise gh fetches it, signed in with REGISTRY_TOKEN when that is set and with
-the login of the machine when it is not. CONTRACT_READ_KEY is the bearer key of every /contract
-read. Neither value is ever printed. --root is the service's folder, the current one by default.
-`,
   "check-fixtures": `Usage: service-kit check-fixtures
 
 Fails unless each event fixture under tests/fixtures/events/ matches the published schema of its
 type and version, which it reads from the folder events.publishedFolder names in kit.config.ts. A
 published file that cannot be read as a schema fails too. It takes no option.
-`,
-  "check-queues": `Usage: service-kit check-queues [--require] [--root <dir>]
-
-Checks that the queue of each subscriber in subscriptions.json exists in the Cloudflare account, and
-fails naming each one that does not. This service never creates a queue: the subscriber does, with
-make bootstrap in its own repo. Needs CLOUDFLARE_API_TOKEN, with the permission Account, Queues,
-Read, and CLOUDFLARE_ACCOUNT_ID. Without them the check is skipped, so make verify still passes on a
-machine that cannot reach the account. --require makes missing credentials a failure, which is what
-the deploy wants. --root is the service's folder, the service root by default.
-`,
-  bindings: `Usage: service-kit bindings check|generate [--stage production|dev] [--require] [--root <dir>]
-
-check     Fails unless this service's producer bindings in wrangler.jsonc, and its entries in
-          subscriptions.json, are exactly the registered services whose live /contract reads an event
-          this service publishes. It names each subscriber that has no binding, and each binding
-          whose subscriber no longer reads this service.
-generate  Writes the missing producer bindings and subscriptions entries, and the types an entry
-          lacks. It removes the producer binding and the entry of each subscriber that no longer
-          reads this service, and the types of an entry that its subscriber no longer reads. It
-          touches only a binding that sends to this service's queue for a subscriber, and nothing of a
-          subscriber whose contract it could not read for the stage. Then it says what it could not
-          fix, and exits 1 if there is any.
-
-Both read the registry services.json of registry.repository in kit.config.ts (REGISTRY_FILE names a
-copy to read instead of fetching it with gh) and the /contract of each registered service at its URL for the stage, with CONTRACT_READ_KEY as
-the bearer key. check is skipped without that key, so make verify passes on a machine that has none;
---require makes that a failure. --stage is production by default. --root is the service's folder,
-the current one by default.
 `,
   "db-drift": `Usage: service-kit db-drift [--root <dir>]
 
@@ -156,11 +104,6 @@ order with their types, nullability and defaults, the primary key, the unique co
 indexes must match. It reads the tables of the kit as well as the service's own, in src/adapters/d1/.
 --root is the service's folder, the service root by default.
 `,
-  "secrets-check": `Usage: service-kit secrets-check [--root <dir>]
-
-Fails when the secrets the Worker reads, secrets.json, secrets.required in wrangler.jsonc and the
-README's "Manual secrets" list disagree. --root is the service's folder, the service root by default.
-`,
   smoke: `Usage: service-kit smoke
 
 Starts the Worker the service already built (make build) with wrangler dev on a free port, and calls
@@ -179,60 +122,10 @@ stryker.config.json sets the score the run has to reach, so a surviving mutant t
 under it fails the run. With no changed domain file there is nothing to mutate and the run passes.
 make mutate runs every file the config lists, which is slower.
 `,
-  bootstrap: `Usage: service-kit bootstrap
-
-Creates the D1 database near Chile (location hint wnam), turns read replication on for it, writes
-its id and the rate-limit namespace ids into wrangler.jsonc, creates each queue the Worker consumes and the dead letter queue it names (a message stays in
-each for two days, which needs Workers Paid), and sets the generated secrets of secrets.json on the
-Worker. Each step is done only if it is missing, so a second run changes nothing. A service that
-only publishes consumes no queue, and creates none. Needs CLOUDFLARE_API_TOKEN and
-CLOUDFLARE_ACCOUNT_ID.
-`,
-  migrate: `Usage: service-kit migrate [--remote | --persist-to <folder>]
-
-Applies migrations/d1/ to the D1 database bound as DB in the service, with wrangler d1 migrations
-apply. It applies them to the local database unless --remote names the one in the account.
---persist-to is the folder of the local database. It needs wrangler in the service.
-`,
   admin: `Usage:
   service-kit admin keys create <name> [--remote | --persist-to <folder>]
   service-kit admin keys revoke <keyId> [--remote | --persist-to <folder>]
   service-kit admin keys list [--remote | --persist-to <folder>]
-`,
-  "rotate-contract-key": `Usage: service-kit rotate-contract-key [--dry-run]
-
-Makes a new CONTRACT_READ_KEY and writes it to every registered service: to the Worker secret of
-the service, and to the CONTRACT_READ_KEY secret of its repository, <owner>/<name>, where <owner> is
-registry.owner in kit.config.ts. Then it asks
-each service's /contract for its answer with the new key, which proves the Worker took it.
-
-The key goes to wrangler and to gh on their standard input. It is not an argument, not a file and
-not in the output of the command. It is safe to run again: every run writes a new key to every
-target, so a run that stopped half way is put right by another. Between the first write and the
-last, a gate that reads /contract can be refused by a service that has the new key while its repo
-secret still has the old one: run it again, or wait for the run to end.
-
---dry-run  Names each secret it would write, makes no key and writes nothing.
-
-It reads the registry services.json of registry.repository in kit.config.ts (REGISTRY_FILE names a
-copy to read instead of fetching it with gh). Writing needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for wrangler, and a gh login that
-may write the secrets of the repositories.
-`,
-  "refuse-unbootstrapped": `Usage: service-kit refuse-unbootstrapped [--root <dir>]
-
-Fails when wrangler.jsonc still holds the template's database id or rate-limit namespace id, or
-holds ones that belong to another Worker. The deploy workflow runs it before it builds or publishes
-anything. --root is the service's folder, the current one by default.
-`,
-  "smoke-deployment": `Usage: service-kit smoke-deployment [--output <file>] [--url <url>]
-                                    [--attempts <n>] [--pause-ms <ms>]
-
-Calls GET /health on the Worker a deploy just published and fails unless it answers status "ok"
-and the version id that deploy made. --output is the file wrangler wrote with
-WRANGLER_OUTPUT_FILE_PATH, and defaults to that variable. The address to call comes from the same
-file: the workers.dev target, or else the first target that is a URL or a host. --url calls that
-address instead. It tries 30 times, 3000 ms apart, unless --attempts and
---pause-ms say otherwise: a new workers.dev address takes a moment to answer.
 `,
   "serve-memory": `Usage: service-kit serve-memory
 

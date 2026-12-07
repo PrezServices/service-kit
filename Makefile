@@ -66,7 +66,7 @@ pack-test:
 
 ##@ Formal models
 
-.PHONY: formal  ## Model-check formal/EventDelivery.tla, formal/Rebuild.tla and formal/ContractGates.tla with TLC, then show each invariant fail on a broken copy. Needs Java. The first run downloads tla2tools.jar and checks its SHA-256
+.PHONY: formal  ## Model-check formal/EventDelivery.tla and formal/Rebuild.tla with TLC, then show each invariant fail on a broken copy. Needs Java. The first run downloads tla2tools.jar and checks its SHA-256
 formal:
 	formal/check.sh
 	formal/variants.sh

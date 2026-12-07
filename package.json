@@ -1,6 +1,6 @@
 {
   "name": "@prez.services/service-kit",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "The kit of a Cloudflare Worker service: ports and adapters for D1, Postgres and memory, the event outbox and inbox, the contract builders, and the service-kit command with its gates.",
   "license": "MIT",
   "repository": {
@@ -24,17 +24,9 @@
       "types": "./dist/core/*.d.ts",
       "default": "./dist/core/*.js"
     },
-    "./lib/binding-drift": {
-      "types": "./dist/lib/binding-drift.d.ts",
-      "default": "./dist/lib/binding-drift.js"
-    },
     "./lib/boundary-rules": {
       "types": "./dist/lib/boundary-rules.d.ts",
       "default": "./dist/lib/boundary-rules.js"
-    },
-    "./lib/bootstrap-steps": {
-      "types": "./dist/lib/bootstrap-steps.d.ts",
-      "default": "./dist/lib/bootstrap-steps.js"
     },
     "./lib/cruise": {
       "types": "./dist/lib/cruise.d.ts",
@@ -44,33 +36,13 @@
       "types": "./dist/lib/kit-config.d.ts",
       "default": "./dist/lib/kit-config.js"
     },
-    "./lib/permission-denied": {
-      "types": "./dist/lib/permission-denied.d.ts",
-      "default": "./dist/lib/permission-denied.js"
-    },
     "./lib/published-contract": {
       "types": "./dist/lib/published-contract.d.ts",
       "default": "./dist/lib/published-contract.js"
     },
-    "./lib/secrets-manifest": {
-      "types": "./dist/lib/secrets-manifest.d.ts",
-      "default": "./dist/lib/secrets-manifest.js"
-    },
     "./lib/smoke-check": {
       "types": "./dist/lib/smoke-check.d.ts",
       "default": "./dist/lib/smoke-check.js"
-    },
-    "./lib/worker-ids": {
-      "types": "./dist/lib/worker-ids.d.ts",
-      "default": "./dist/lib/worker-ids.js"
-    },
-    "./lib/workers-paid-required": {
-      "types": "./dist/lib/workers-paid-required.d.ts",
-      "default": "./dist/lib/workers-paid-required.js"
-    },
-    "./lib/wrangler-port": {
-      "types": "./dist/lib/wrangler-port.d.ts",
-      "default": "./dist/lib/wrangler-port.js"
     },
     "./gates/check-fixtures": {
       "types": "./dist/gates/check-fixtures.d.ts",
@@ -79,14 +51,6 @@
     "./gates/contract": {
       "types": "./dist/gates/contract.d.ts",
       "default": "./dist/gates/contract.js"
-    },
-    "./gates/contracts": {
-      "types": "./dist/gates/contracts.d.ts",
-      "default": "./dist/gates/contracts.js"
-    },
-    "./ops/bindings": {
-      "types": "./dist/ops/bindings.d.ts",
-      "default": "./dist/ops/bindings.js"
     },
     "./lint/no-strict-event-readers.grit": "./lint/no-strict-event-readers.grit",
     "./package.json": "./package.json"

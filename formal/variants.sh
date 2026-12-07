@@ -119,8 +119,6 @@ variant Rebuild CopyEqualsLive Feed replica '' '' \
 variant Rebuild NothingPrunedUnsent Prune any '' '' \
   'a prune job that deletes old rows whatever their deliveries'
 
-variant ContractGates BrokenPairIsRed After none '' '' 'a run that ends at its deploy, with no check after it'
-
 rm -f ./*_TTrace_*
 
 if [ "$failures" -gt 0 ]; then

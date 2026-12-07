@@ -79,11 +79,13 @@ export const run = async (argv: readonly string[], root: string): Promise<number
   const state = await mkdtemp(join(tmpdir(), "service-smoke-"));
   const verdicts: Verdict[] = [];
   try {
-    const migrated = runWrangler(
-      root,
-      ["d1", "migrations", "apply", "DB", ...targetFlags({ remote: false, persistTo: state })],
-      true,
-    );
+    const migrated = runWrangler(root, [
+      "d1",
+      "migrations",
+      "apply",
+      "DB",
+      ...targetFlags({ remote: false, persistTo: state }),
+    ]);
     if (migrated.status !== 0) {
       throw new Error(`The migrations did not apply.\n${migrated.stdout}${migrated.stderr}`);
     }
