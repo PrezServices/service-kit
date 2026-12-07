@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { buildEventsSchema, buildPublishedSchemas } from "../src/core/zod/events-schema.ts";
+import { buildEventsSchema, buildPublishedSchemas } from "../src/core/schemas/events-schema.ts";
 
 const title = "example-service events";
 

@@ -5,7 +5,7 @@ import {
   isDeadLetterQueue,
   queueNameFor,
   subscriberOfQueue,
-} from "../../src/core/queue-names.ts";
+} from "../../src/core/events/queue-names.ts";
 
 const name = fc.stringMatching(/^[a-z][a-z0-9-]{0,12}$/u);
 const subscriberName = name.filter((candidate) => !candidate.endsWith(deadLetterSuffix));

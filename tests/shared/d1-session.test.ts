@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookmarkHeader, parseBookmark, sessionStart } from "../../src/core/d1/session.ts";
+import { bookmarkHeader, parseBookmark, sessionStart } from "../../src/core/adapters/d1/session.ts";
 
 const bookmark = "00000085-0000024c-00004c6d-8e61117bf38d7adb71b934ebbf891683";
 

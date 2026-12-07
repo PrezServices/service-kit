@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Clock } from "../../src/core/clock.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import type { Clock } from "../../src/core/jobs/clock.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
 
 export const clockSuite = (name: string, make: () => Clock): void => {
   describe(`Clock: ${name}`, () => {

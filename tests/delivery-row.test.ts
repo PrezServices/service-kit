@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readDelivery } from "../src/core/zod/delivery-row.ts";
+import { readDelivery } from "../src/core/schemas/delivery-row.ts";
 
 const row = {
   status: "pending",

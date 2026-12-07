@@ -25,7 +25,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { afterAll, describe, expect, it } from "vitest";
-import * as kitSqlite from "../src/core/d1/schema.ts";
+import * as kitSqlite from "../src/core/adapters/d1/schema.ts";
 import {
   differences,
   type Io,
@@ -455,7 +455,10 @@ const withKitMirror = async (
   const root = mkdtempSync(join(tmpdir(), "schema-parity-kit-"));
   roots.push(root);
   symlinkSync(join(project, "node_modules"), join(root, "node_modules"));
-  const before = readFileSync(join(project, "src", "core", "d1", "schema.pg.ts"), "utf8");
+  const before = readFileSync(
+    join(project, "src", "core", "adapters", "d1", "schema.pg.ts"),
+    "utf8",
+  );
   const after = edit(before);
   expect(after, "the edit to the kit's mirror changed nothing").not.toBe(before);
   const file = join(root, "schema.pg.ts");

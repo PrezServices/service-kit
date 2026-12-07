@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readEnvelope } from "../../src/core/zod/stored-event.ts";
+import { readEnvelope } from "../../src/core/schemas/stored-event.ts";
 import { probeEvent } from "../support/probe.ts";
 
 const event = probeEvent({ number: 1, subject: 1, seq: 1 });

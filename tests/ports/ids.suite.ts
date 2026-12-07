@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Ids } from "../../src/core/ids.ts";
+import type { Ids } from "../../src/core/shared/ids.ts";
 
 export const idsSuite = (name: string, make: () => Ids): void => {
   describe(`Ids: ${name}`, () => {

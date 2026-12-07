@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type ApiKeys, authenticate, parseApiKey } from "../../src/core/api-keys.ts";
-import type { Ulid } from "../../src/core/zod/brands.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { type ApiKeys, authenticate, parseApiKey } from "../../src/core/http/api-keys.ts";
+import type { Ulid } from "../../src/core/schemas/brands.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 
 /** How a suite reaches an adapter: its port, plus the two ways a test changes what it holds. */
 export interface ApiKeysHarness {

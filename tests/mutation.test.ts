@@ -13,7 +13,7 @@ describe("the domain files a mutation run covers", () => {
     ["a file deeper than the domain folder", ["src/domain/nested/item.ts"], 0],
     ["a file of a feature", ["src/adapters/rest/create-item.ts"], 0],
     ["a file of an adapter", ["src/adapters/memory/item-repository.ts"], 0],
-    ["a file of a core folder", ["src/core/api-keys.ts"], 0],
+    ["a file of a core folder", ["src/core/http/api-keys.ts"], 0],
     ["a test", ["tests/domain/item.test.ts"], 0],
     ["a file that is not TypeScript", ["src/domain/notes.md"], 0],
     ["a folder named domain deeper in src", ["src/adapters/domain/item.ts"], 0],
@@ -77,7 +77,7 @@ const repository = () => {
   git(cwd, "init", "--quiet", "--initial-branch=main");
   write(cwd, "kit.config.ts", stubKitConfig);
   write(cwd, "src/domain/item.ts", "export const item = 1;\n");
-  write(cwd, "src/core/clock.ts", "export const clock = 1;\n");
+  write(cwd, "src/core/jobs/clock.ts", "export const clock = 1;\n");
   write(cwd, ".gitignore", "src/domain/scratch.ts\n");
   git(cwd, "add", "--all");
   git(cwd, "commit", "--quiet", "--message", "first");
@@ -116,7 +116,7 @@ const repository = () => {
 describe("make mutation", () => {
   it("passes without running Stryker when no domain file differs from the base", () => {
     const repo = repository();
-    write(repo.cwd, "src/core/clock.ts", "export const clock = 2;\n");
+    write(repo.cwd, "src/core/jobs/clock.ts", "export const clock = 2;\n");
     const run = repo.run(["--base", "main"]);
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("no domain file differs from main, so nothing to mutate");
@@ -126,7 +126,7 @@ describe("make mutation", () => {
   it("runs Stryker on a domain file changed in the working tree, and only on it", () => {
     const repo = repository();
     write(repo.cwd, "src/domain/item.ts", "export const item = 2;\n");
-    write(repo.cwd, "src/core/clock.ts", "export const clock = 2;\n");
+    write(repo.cwd, "src/core/jobs/clock.ts", "export const clock = 2;\n");
     const run = repo.run(["--base", "main"]);
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("mutating src/domain/item.ts");

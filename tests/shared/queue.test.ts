@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Subscription } from "../../src/core/delivery.ts";
-import { createMemoryQueue } from "../../src/core/memory/queue.ts";
-import type { StoredEvent } from "../../src/core/outbox.ts";
-import { createQueuePublisher, type QueueBinding } from "../../src/core/workers/queue-publisher.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { createMemoryQueue } from "../../src/core/adapters/memory/queue.ts";
+import {
+  createQueuePublisher,
+  type QueueBinding,
+} from "../../src/core/adapters/workers/queue-publisher.ts";
+import type { Subscription } from "../../src/core/events/delivery.ts";
+import type { StoredEvent } from "../../src/core/events/outbox.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 
 const event: StoredEvent = {
   pos: 1,

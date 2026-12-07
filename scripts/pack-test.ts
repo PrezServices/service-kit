@@ -12,11 +12,13 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
+import { coreModuleMoves } from "../src/lib/core-path-moves.ts";
 
 /**
  * The pack contract. It packs the package as `pnpm pack` does, installs the tarball with its peers
  * into a folder outside this repo, and proves from there what a service gets:
- *   (a) every exported subpath imports in plain Node,
+ *   (a) every exported subpath imports in plain Node, each module that moved under `core/` imports at
+ *       its nested path (for example `core/events/outbox`), and none of them at its old flat path,
  *   (b) a consumer file type-checks against the declarations under the strict tsconfig,
  *   (c) the installed `service-kit --help` lists every command of the table, every command loads, and
  *       `service-kit <command> --help` and `-h` print that command's usage and end with 0 on their
@@ -171,6 +173,34 @@ console.log(subpaths.length + " subpaths imported");
     fail("(a) imports", subpaths.length === 0 ? "the exports map names no file" : tail(imports));
   }
 
+  // (a) The moved modules. The check above expands the exports map over the files the tarball holds,
+  // so a module missing from the tarball is missing from it as well. This one names each module from
+  // the map of moves: the nested path has to import, and the old flat path may not.
+  const moves = Object.entries(coreModuleMoves);
+  writeFileSync(
+    join(consumer, "moves.mjs"),
+    `const moves = ${JSON.stringify(moves)};
+const bad = [];
+for (const [from, to] of moves) {
+  try {
+    await import(${JSON.stringify(`${name}/core/`)} + to);
+  } catch (error) {
+    bad.push("core/" + to + " does not import: " + (error instanceof Error ? error.message : String(error)));
+  }
+  const old = await import(${JSON.stringify(`${name}/core/`)} + from).then(() => true, () => false);
+  if (old) bad.push("core/" + from + " still imports, a flat path that moved to core/" + to);
+}
+if (bad.length > 0) { console.error(bad.join("\\n")); process.exit(1); }
+console.log(moves.length + " moved modules import at their new path, and at no old one");
+`,
+  );
+  const moved = run("node", ["moves.mjs"], consumer);
+  if (moved.status === 0 && moves.length > 0) {
+    pass("(a) moved modules", moved.stdout.trim());
+  } else {
+    fail("(a) moved modules", moves.length === 0 ? "the map of moves is empty" : tail(moved));
+  }
+
   // (b) A consumer file type-checks against the declarations under the strict tsconfig.
   const strict = Tsconfig.parse(JSON.parse(readFileSync(join(repo, "tsconfig.json"), "utf8")));
   writeFileSync(
@@ -196,7 +226,7 @@ console.log(subpaths.length + " subpaths imported");
   writeFileSync(
     join(consumer, "consumer.ts"),
     `${namespaces.join("\n")}
-import { fail, ok, type Result } from "${name}/core/result";
+import { fail, ok, type Result } from "${name}/core/shared/result";
 
 export type Seen = [${typed.map((_, index) => `typeof m${String(index)}`).join(", ")}];
 

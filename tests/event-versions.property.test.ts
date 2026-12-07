@@ -12,10 +12,14 @@ import {
 } from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { eventVersionsOf, expandVersions, type OlderData } from "../src/core/event-versions.ts";
-import type { EventDraft, Json } from "../src/core/outbox.ts";
-import { TimestampSchema, UlidSchema, ulidPattern } from "../src/core/zod/brands.ts";
-import { buildPublishedSchemas, type EventSchemas } from "../src/core/zod/events-schema.ts";
+import {
+  eventVersionsOf,
+  expandVersions,
+  type OlderData,
+} from "../src/core/events/event-versions.ts";
+import type { EventDraft, Json } from "../src/core/events/outbox.ts";
+import { TimestampSchema, UlidSchema, ulidPattern } from "../src/core/schemas/brands.ts";
+import { buildPublishedSchemas, type EventSchemas } from "../src/core/schemas/events-schema.ts";
 
 /** A JSON Schema document, which `z.fromJSONSchema` reads. Anything but an object is not one. */
 const SchemaDocument = z.custom<z.core.JSONSchema.JSONSchema>(

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { D1TimeoutError } from "../../src/core/d1/timeout.ts";
-import { createIds } from "../../src/core/ids.ts";
-import type { Level } from "../../src/core/log/log.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import type { Principal } from "../../src/core/principal.ts";
-import { type App, serve } from "../../src/core/serve.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import { D1TimeoutError } from "../../src/core/adapters/d1/timeout.ts";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import type { Principal } from "../../src/core/http/principal.ts";
+import { type App, serve } from "../../src/core/http/serve.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
+import { createIds } from "../../src/core/shared/ids.ts";
+import type { Level } from "../../src/core/shared/log/log.ts";
 import { parseLine } from "../support/log.ts";
 
 const ulid = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/u;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { jsonSchema } from "../src/core/zod/json-schema.ts";
+import { jsonSchema } from "../src/core/schemas/json-schema.ts";
 import { classifySchema, type SchemaChange } from "../src/lib/classify-schema.ts";
 
 const identical: SchemaChange = { kind: "identical" };

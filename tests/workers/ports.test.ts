@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { apiKeys } from "../../src/core/d1/schema.ts";
-import { createWorkersRateLimit } from "../../src/core/workers/rate-limit.ts";
+import { apiKeys } from "../../src/core/adapters/d1/schema.ts";
+import { createWorkersRateLimit } from "../../src/core/adapters/workers/rate-limit.ts";
 import { rateLimitSuite } from "../ports/rate-limit.suite.ts";
 import { d1PortSuites } from "../support/d1-port-suites.ts";
 import { applyMigrations, config, database, emptyTables, inFreshWindow } from "./support/d1.ts";

@@ -169,7 +169,7 @@
       }
     },
     {
-      "includes": ["src/core/log/**"],
+      "includes": ["src/core/shared/log/**"],
       "linter": {
         "rules": {
           "suspicious": {

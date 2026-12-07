@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContractBodySchema, ContractSchema } from "../src/core/zod/contract.ts";
+import { ContractBodySchema, ContractSchema } from "../src/core/schemas/contract.ts";
 import { buildContract, type ContractInputs } from "../src/lib/contract-bundle.ts";
 
 const published = (...files: [path: string, schema: unknown][]): Map<string, string> =>

@@ -1,12 +1,12 @@
 import { array, assert, asyncProperty, constantFrom, integer, record } from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { DeadLetters } from "../../src/core/dead-letters.ts";
-import { createLogger, type Level } from "../../src/core/log/log.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { createMemoryDeadLetters } from "../../src/core/memory/dead-letters.ts";
-import { createDeadLetterConsumer } from "../../src/core/workers/dead-letter-consumer.ts";
-import type { QueueMessage } from "../../src/core/workers/queue.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { createMemoryDeadLetters } from "../../src/core/adapters/memory/dead-letters.ts";
+import { createDeadLetterConsumer } from "../../src/core/adapters/workers/dead-letter-consumer.ts";
+import type { QueueMessage } from "../../src/core/adapters/workers/queue.ts";
+import type { DeadLetters } from "../../src/core/events/dead-letters.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
+import { createLogger, type Level } from "../../src/core/shared/log/log.ts";
 import { parseLine } from "../support/log.ts";
 import { probeEvent } from "../support/probe.ts";
 

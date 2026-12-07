@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryOutbox } from "../../src/core/memory/outbox.ts";
-import { createMemoryUnitOfWork, memoryWrite } from "../../src/core/memory/unit-of-work.ts";
-import type { EventDraft } from "../../src/core/outbox.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { createMemoryOutbox } from "../../src/core/adapters/memory/outbox.ts";
+import {
+  createMemoryUnitOfWork,
+  memoryWrite,
+} from "../../src/core/adapters/memory/unit-of-work.ts";
+import type { EventDraft } from "../../src/core/events/outbox.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 
 const at = TimestampSchema.parse("2026-11-27T12:00:00.000Z");
 

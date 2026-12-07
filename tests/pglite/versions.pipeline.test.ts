@@ -1,5 +1,5 @@
 import { afterAll, beforeEach } from "vitest";
-import { createD1Outbox } from "../../src/core/d1/outbox.ts";
+import { createD1Outbox } from "../../src/core/adapters/d1/outbox.ts";
 import { versionsPipelineSuite } from "../ports/versions.pipeline.suite.ts";
 import { testSource } from "../support/outbox.ts";
 import { emptyTables, startPglite } from "../support/pglite.ts";

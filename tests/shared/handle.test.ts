@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createHandle, type Outcome } from "../../src/core/handle.ts";
-import { createIds, systemRandomBytes } from "../../src/core/ids.ts";
-import type { Claim, Inbox } from "../../src/core/inbox.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { createMemoryInbox } from "../../src/core/memory/inbox.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { createMemoryInbox } from "../../src/core/adapters/memory/inbox.ts";
+import type { Claim, Inbox } from "../../src/core/events/inbox.ts";
+import { createHandle, type Outcome } from "../../src/core/http/handle.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
+import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
 import { probeEvent, probeProjection } from "../support/probe.ts";
 import { readsOf } from "../support/reads.ts";
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { D1Binding, D1Session } from "../../src/core/d1/database.ts";
-import { openDatabase } from "../../src/core/d1/database.ts";
-import { createD1Inbox } from "../../src/core/d1/inbox.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import type { D1Binding, D1Session } from "../../src/core/adapters/d1/database.ts";
+import { openDatabase } from "../../src/core/adapters/d1/database.ts";
+import { createD1Inbox } from "../../src/core/adapters/d1/inbox.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 
 const statement = (): unknown => {
   const self: { readonly bind: () => unknown } = { bind: () => self };

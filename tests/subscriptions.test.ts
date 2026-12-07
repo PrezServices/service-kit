@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSubscriptions } from "../src/core/zod/subscriptions.ts";
+import { parseSubscriptions } from "../src/core/schemas/subscriptions.ts";
 import subscriptionsFile from "./fixtures/subscriptions.json";
 
 const service = "the-service";

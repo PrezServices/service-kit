@@ -69,6 +69,7 @@ options of one command, without running it, and works outside a service.
 | `refuse-unbootstrapped`| Fails when `wrangler.jsonc` still holds the template's placeholder ids.              |
 | `smoke-deployment`     | Calls `GET /health` on the Worker a deploy just published, for its version.          |
 | `serve-memory`         | Serves the app over the memory adapters on a real socket, to drive it with `curl`.   |
+| `rewrite-core-imports` | Rewrites a service's `core/` import paths to the folders of 0.15.0, once. `--check` changes nothing. |
 
 The table is in `src/cli/commands.ts` of this repository, and `--help` prints it.
 
@@ -79,23 +80,30 @@ The package has no root export. Each module has its own path, and a path that is
 
 | Path                                     | What is there                                                        |
 | ---------------------------------------- | -------------------------------------------------------------------- |
-| `@prez.services/service-kit/core/<name>` | The runtime modules, such as `core/ports`, `core/outbox`, `core/relay`, `core/handle` and `core/result`. |
-| `.../core/d1/<name>`                     | The D1 adapters and the Drizzle schemas of the kit's own tables (`core/d1/schema`, `core/d1/schema.pg`). |
-| `.../core/memory/<name>`                 | The memory adapters.                                                 |
-| `.../core/postgres/<name>`               | The Postgres adapters.                                               |
-| `.../core/workers/<name>`                | The Worker entry points: queue consumers, the feed and snapshot readers, the rate limiter. |
-| `.../core/zod/<name>`                    | The route, schema, contract and OpenAPI builders.                    |
-| `.../core/log/<name>`                    | The structured logger.                                               |
+| `@prez.services/service-kit/core/events/<name>` | The event modules: `outbox`, `relay`, `delivery`, `event-versions`, `queue-names`, `backoff`, `inbox`, `projection`, `rebuild`, `backfill`, `snapshot` and `dead-letters`. |
+| `.../core/http/<name>`                   | The request modules: `serve`, `handle`, `principal`, `api-keys`, `rate-limit`, `paging`, `contract-access` and `webhooks`. |
+| `.../core/jobs/<name>`                   | The job modules: `job`, `scheduled`, `prune` and `clock`.            |
+| `.../core/shared/<name>`                 | The modules the rest build on: `ports`, `unit-of-work`, `result`, `failure`, `ids` and `same-text`, and the structured logger, `shared/log/log`. |
+| `.../core/schemas/<name>`                | The route, schema, contract and OpenAPI builders.                    |
+| `.../core/adapters/d1/<name>`            | The D1 adapters and the Drizzle schemas of the kit's own tables (`adapters/d1/schema`, `adapters/d1/schema.pg`). |
+| `.../core/adapters/memory/<name>`        | The memory adapters.                                                 |
+| `.../core/adapters/postgres/<name>`      | The Postgres adapters.                                               |
+| `.../core/adapters/workers/<name>`       | The Worker entry points: queue consumers, the feed and snapshot readers, the rate limiter. |
 | `.../lib/kit-config`                     | `KitConfig` and `loadKitConfig`.                                     |
 | `.../lib/<name>`                         | The other library modules a service's own tests and tools use: `boundary-rules`, `bootstrap-steps`, `cruise`, `permission-denied`, `published-contract`, `secrets-manifest`, `smoke-check`, `worker-ids` (`readWorkerConfig`), `workers-paid-required` and `wrangler-port`. |
 | `.../gates/check-fixtures`, `.../gates/contract` | The gates that a service's own scripts import. Every other gate runs through `service-kit`. |
 | `.../lint/no-strict-event-readers.grit`  | A Biome plugin: no `z.strictObject` or `.strict()` in the schemas that read an event. |
 
-Types come with each path. A module of the kit that a service extends, such as `core/ports`, is
+Before 0.15.0 the modules sat in one flat `core/` and in the folders `d1`, `memory`, `postgres`,
+`workers`, `zod` and `log`. A service that moved from an older version runs
+`pnpm exec service-kit rewrite-core-imports` once, and the CHANGELOG lists each old path and its new
+one.
+
+Types come with each path. A module of the kit that a service extends, such as `core/shared/ports`, is
 extended by augmenting its path:
 
 ```ts
-declare module "@prez.services/service-kit/core/ports" {
+declare module "@prez.services/service-kit/core/shared/ports" {
   // ...
 }
 ```

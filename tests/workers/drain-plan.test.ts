@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { drainStatements } from "../../src/core/d1/outbox.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import { drainStatements } from "../../src/core/adapters/d1/outbox.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
 import { applyMigrations, config, database } from "./support/d1.ts";
 
 beforeAll(applyMigrations);

@@ -1,8 +1,12 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { mayReadContract } from "../../src/core/contract-access.ts";
-import { internalPrincipal, type Principal, publicPrincipal } from "../../src/core/principal.ts";
-import * as sameTextModule from "../../src/core/same-text.ts";
+import { mayReadContract } from "../../src/core/http/contract-access.ts";
+import {
+  internalPrincipal,
+  type Principal,
+  publicPrincipal,
+} from "../../src/core/http/principal.ts";
+import * as sameTextModule from "../../src/core/shared/same-text.ts";
 
 const outside: Principal = publicPrincipal(new Headers());
 const inside: Principal = internalPrincipal(new Headers(), { caller: "reader" });

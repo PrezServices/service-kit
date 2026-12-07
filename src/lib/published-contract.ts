@@ -1,5 +1,5 @@
-import type { Subscription } from "../core/delivery.ts";
-import type { PublishedSchema } from "../core/zod/events-schema.ts";
+import type { Subscription } from "../core/events/delivery.ts";
+import type { PublishedSchema } from "../core/schemas/events-schema.ts";
 import { classifySchema } from "./classify-schema.ts";
 
 /** A published file `make contract` has to write, and why. */

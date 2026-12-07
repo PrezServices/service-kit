@@ -1,7 +1,7 @@
 import { glob, readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { z } from "zod";
-import { fail, ok, type Result } from "../core/result.ts";
+import { fail, ok, type Result } from "../core/shared/result.ts";
 import { loadKitConfig } from "../lib/kit-config.ts";
 
 /** Where the event envelope fixtures live, in this package and in every service made from it. */

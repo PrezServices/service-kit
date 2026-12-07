@@ -30,7 +30,7 @@ describe("no-strict-event-readers (requirement 11)", () => {
   it.each([
     "src/adapters/rest/create-item/schema.ts",
     "src/domain/item.ts",
-    "src/core/zod/subscriptions.ts",
+    "src/core/schemas/subscriptions.ts",
     "contract/item.ts",
     "tests/shared/x.test.ts",
     "tests/fixtures/producer.ts",

@@ -1,6 +1,10 @@
-import type { FeedEvent, FeedReader } from "../../src/core/backfill.ts";
-import type { StoredEvent } from "../../src/core/outbox.ts";
-import { type Snapshot, type SnapshotReader, snapshotEntry } from "../../src/core/snapshot.ts";
+import type { FeedEvent, FeedReader } from "../../src/core/events/backfill.ts";
+import type { StoredEvent } from "../../src/core/events/outbox.ts";
+import {
+  type Snapshot,
+  type SnapshotReader,
+  snapshotEntry,
+} from "../../src/core/events/snapshot.ts";
 import { createFixtureProducer, type PersonDetails } from "../fixtures/producer.ts";
 
 const personal = ["name", "email"];

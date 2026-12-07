@@ -127,4 +127,10 @@ export const commands: readonly Command[] = [
     usage: usages["serve-memory"],
     load: () => import("../ops/serve-memory.ts"),
   },
+  {
+    name: "rewrite-core-imports",
+    summary: "Rewrite the kit's core/ import paths of a service to the 0.15.0 folders, once",
+    usage: usages["rewrite-core-imports"],
+    load: () => import("../ops/rewrite-core-imports.ts"),
+  },
 ];

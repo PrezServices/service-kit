@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { type ApiKeys, authenticate, parseApiKey } from "../src/core/api-keys.ts";
-import { parseStoredApiKey } from "../src/core/zod/stored-api-key.ts";
+import { type ApiKeys, authenticate, parseApiKey } from "../src/core/http/api-keys.ts";
+import { parseStoredApiKey } from "../src/core/schemas/stored-api-key.ts";
 import { type AdminRig, adminRig } from "./support/admin-run.ts";
 
 const rigs: AdminRig[] = [];

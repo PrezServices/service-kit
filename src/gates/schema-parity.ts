@@ -9,8 +9,8 @@ import {
   SQLiteSyncDialect,
   SQLiteTable,
 } from "drizzle-orm/sqlite-core";
-import * as kitPostgres from "../core/d1/schema.pg.ts";
-import * as kitSqlite from "../core/d1/schema.ts";
+import * as kitPostgres from "../core/adapters/d1/schema.pg.ts";
+import * as kitSqlite from "../core/adapters/d1/schema.ts";
 
 /**
  * Fails when a `schema.pg.ts` is not the mirror of the `schema.ts` beside it. The Postgres mirror
@@ -28,7 +28,7 @@ import * as kitSqlite from "../core/d1/schema.ts";
  * `integer` does not. A listed column that is not a `bigint`, and a `bigint` that is not listed,
  * are both refused.
  *
- * The tables of the kit (`core/d1/schema.ts` and its mirror) are compared as well as the service's own,
+ * The tables of the kit (`core/adapters/d1/schema.ts` and its mirror) are compared as well as the service's own,
  * which are the `schema.ts` and `schema.pg.ts` of `src/adapters/d1/`.
  *
  * `--root` is the service's own folder unless given.

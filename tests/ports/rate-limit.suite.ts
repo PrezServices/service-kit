@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RateLimit } from "../../src/core/rate-limit.ts";
+import type { RateLimit } from "../../src/core/http/rate-limit.ts";
 import { repeated } from "../support/repeated.ts";
 
 const attempt = (limit: RateLimit, key: string, times: number): Promise<boolean[]> =>

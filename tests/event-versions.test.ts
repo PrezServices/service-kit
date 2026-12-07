@@ -8,8 +8,8 @@ import {
   servedOf,
   versionProblems,
   windowProblem,
-} from "../src/core/event-versions.ts";
-import type { Json } from "../src/core/outbox.ts";
+} from "../src/core/events/event-versions.ts";
+import type { Json } from "../src/core/events/outbox.ts";
 
 /** A table of served versions, by type, each version a placeholder, as the checks read only the numbers. */
 const table = (served: Readonly<Record<string, readonly number[]>>) =>

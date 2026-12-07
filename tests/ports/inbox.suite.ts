@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { RebuildInbox } from "../../src/core/inbox.ts";
-import type { ProjectionRow } from "../../src/core/memory/inbox.ts";
-import type { Fields } from "../../src/core/projection.ts";
-import { TimestampSchema, type Ulid, UlidSchema } from "../../src/core/zod/brands.ts";
+import type { ProjectionRow } from "../../src/core/adapters/memory/inbox.ts";
+import type { RebuildInbox } from "../../src/core/events/inbox.ts";
+import type { Fields } from "../../src/core/events/projection.ts";
+import { TimestampSchema, type Ulid, UlidSchema } from "../../src/core/schemas/brands.ts";
 
 /**
  * How a suite reaches an adapter of the inbox: the inbox, and a read of what it stored. The suite

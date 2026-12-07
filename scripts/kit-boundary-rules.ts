@@ -7,20 +7,23 @@ import type { DependencyType, IRegularForbiddenRuleType } from "dependency-cruis
  * package. `.dependency-cruiser.mjs` exports `forbidden` from here, and `options` from there.
  *
  * The areas of `src/`:
- * - `core`: the modules a service imports. It imports only itself. Its top level and each helper
- *   folder may import the packages `helperFolders` lists for it, and a top-level module imports none.
+ * - `core`: the modules a service imports. It imports only itself. Each helper folder may import
+ *   the packages `helperFolders` lists for it, and a module outside every helper folder imports none.
  * - `lib`, `gates` and `ops`: what the commands run. They import one another and `core`.
  * - `cli`: the `service-kit` command. It imports the commands and their helpers, and nothing imports it.
  */
 
-/** The folders of `src/core` that hold the code for one technology, and the only packages each may import. */
+/**
+ * The folders of `src/core` that hold the code for one technology, and the only packages each may
+ * import. A key is the folder's path below `src/core`.
+ */
 export const helperFolders = {
-  d1: ["drizzle-orm"],
-  memory: [],
-  postgres: ["drizzle-orm"],
-  zod: ["zod"],
-  log: [],
-  workers: [],
+  "adapters/d1": ["drizzle-orm"],
+  "adapters/memory": [],
+  "adapters/postgres": ["drizzle-orm"],
+  "adapters/workers": [],
+  schemas: ["zod"],
+  "shared/log": [],
 } as const satisfies Record<string, readonly string[]>;
 
 /**
@@ -58,14 +61,14 @@ const zone = {
   cliAndTools: "^src/(?:cli|gates|ops|lib)/",
   everyFile: "^src/",
   classified: `^src/(?:${areas.join("|")})/`,
-  d1: "^src/core/d1/",
-  postgres: "^src/core/postgres/",
+  d1: "^src/core/adapters/d1/",
+  postgres: "^src/core/adapters/postgres/",
 };
 
 const helperFolderPaths = Object.keys(helperFolders).map((key) => `^src/core/${key}/`);
 
 /** The D1 binding and the SQLite code of Drizzle: what only the D1 folders and the commands may name. */
-const d1Modules = String.raw`^src/core/d1/database\.ts$|(?:^|/)node_modules/drizzle-orm/(?:d1|sqlite-core)/`;
+const d1Modules = String.raw`^src/core/adapters/d1/database\.ts$|(?:^|/)node_modules/drizzle-orm/(?:d1|sqlite-core)/`;
 
 /** Drizzle itself, which holds the `sql` template. The code `d1Modules` names is left out. */
 const drizzleModules = "(?:^|/)node_modules/drizzle-orm/";
@@ -86,7 +89,7 @@ const vendorRule = (
 ): IRegularForbiddenRuleType => ({
   name: "no-vendor-outside-technology-helper",
   comment:
-    "A package may be imported only in src/core/<technology>/, and there only the packages that technology lists in helperFolders. The top level of core imports none.",
+    "A package may be imported only in a technology folder of src/core, and there only the packages that folder lists in helperFolders. The rest of core imports none.",
   severity: "error",
   from: fromNot.length === 0 ? { path: from } : { path: from, pathNot: [...fromNot] },
   to: { dependencyTypes: packageTypes, pathNot: packagePatterns(packages) },
@@ -131,7 +134,7 @@ export const forbidden: IRegularForbiddenRuleType[] = [
   {
     name: "d1-only-in-d1-folders",
     comment:
-      "The D1 binding (src/core/d1/database.ts), drizzle-orm/d1 and drizzle-orm/sqlite-core may be imported only in src/core/d1 and the commands (gates, ops, lib), whatever else a folder may import.",
+      "The D1 binding (src/core/adapters/d1/database.ts), drizzle-orm/d1 and drizzle-orm/sqlite-core may be imported only in src/core/adapters/d1 and the commands (gates, ops, lib), whatever else a folder may import.",
     severity: "error",
     from: { path: zone.everyFile, pathNot: d1Folders },
     to: { path: d1Modules },
@@ -139,7 +142,7 @@ export const forbidden: IRegularForbiddenRuleType[] = [
   {
     name: "drizzle-only-in-database-folders",
     comment:
-      "Drizzle, with its `sql` template, may be imported only in src/core/d1, src/core/postgres and the commands (gates, ops, lib), whatever else a folder may import.",
+      "Drizzle, with its `sql` template, may be imported only in src/core/adapters/d1, src/core/adapters/postgres and the commands (gates, ops, lib), whatever else a folder may import.",
     severity: "error",
     from: { path: zone.everyFile, pathNot: databaseFolders },
     to: { path: drizzleModules, pathNot: d1Modules },

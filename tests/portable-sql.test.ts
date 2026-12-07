@@ -187,7 +187,7 @@ describe("the tree the rules read", () => {
     const { files, offences } = checkTree(root, [join("src", "core")]);
     expect(offences).toEqual([]);
     expect(files.length).toBeGreaterThan(70);
-    expect(files).toContain(join(root, "src", "core", "d1", "outbox.ts"));
+    expect(files).toContain(join(root, "src", "core", "adapters", "d1", "outbox.ts"));
     expect(files).not.toContain(join(root, "src", "gates", "portable-sql.ts"));
   });
 

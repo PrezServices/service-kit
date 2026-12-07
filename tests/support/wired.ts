@@ -1,7 +1,7 @@
-import { type Clock, systemClock } from "../../src/core/clock.ts";
-import { createIds, systemRandomBytes } from "../../src/core/ids.ts";
-import { createMemoryApiKeys } from "../../src/core/memory/api-keys.ts";
-import type { Wired } from "../../src/core/ports.ts";
+import { createMemoryApiKeys } from "../../src/core/adapters/memory/api-keys.ts";
+import { type Clock, systemClock } from "../../src/core/jobs/clock.ts";
+import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
+import type { Wired } from "../../src/core/shared/ports.ts";
 
 /**
  * What a job or a feature is handed, over the memory adapters of the kit and with no use case: the

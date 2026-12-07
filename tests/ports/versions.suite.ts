@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { DeliveryStore, Subscription } from "../../src/core/delivery.ts";
-import { type EventVersions, eventVersionsOf } from "../../src/core/event-versions.ts";
-import type { EventDraft, EventFeed, StoredEvent } from "../../src/core/outbox.ts";
-import { TimestampSchema, type Ulid, UlidSchema } from "../../src/core/zod/brands.ts";
+import type { DeliveryStore, Subscription } from "../../src/core/events/delivery.ts";
+import { type EventVersions, eventVersionsOf } from "../../src/core/events/event-versions.ts";
+import type { EventDraft, EventFeed, StoredEvent } from "../../src/core/events/outbox.ts";
+import { TimestampSchema, type Ulid, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { inOrder } from "../support/in-order.ts";
 
 /**

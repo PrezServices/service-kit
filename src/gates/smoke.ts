@@ -2,9 +2,9 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
-import { ContractBodySchema, ContractSchema } from "../core/zod/contract.ts";
-import { Health } from "../core/zod/health.ts";
-import type { Route } from "../core/zod/route.ts";
+import { ContractBodySchema, ContractSchema } from "../core/schemas/contract.ts";
+import { Health } from "../core/schemas/health.ts";
+import type { Route } from "../core/schemas/route.ts";
 import { startBuiltWorker } from "../lib/built-worker.ts";
 import { loadKitConfig } from "../lib/kit-config.ts";
 import {

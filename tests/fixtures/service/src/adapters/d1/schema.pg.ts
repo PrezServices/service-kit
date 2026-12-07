@@ -1,6 +1,6 @@
 import { integer, pgTable, text } from "drizzle-orm/pg-core";
 
-/** The Postgres mirror of `schema.ts`. See the kit's `core/d1/schema.pg.ts` for how the types map. */
+/** The Postgres mirror of `schema.ts`. See the kit's `core/adapters/d1/schema.pg.ts` for how the types map. */
 export const items = pgTable("items", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),

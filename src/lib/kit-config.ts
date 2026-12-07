@@ -1,9 +1,9 @@
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
-import type { OlderData } from "../core/event-versions.ts";
-import type { EventSchemas } from "../core/zod/events-schema.ts";
-import type { OpenApiSource } from "../core/zod/openapi.ts";
-import type { Route } from "../core/zod/route.ts";
+import type { OlderData } from "../core/events/event-versions.ts";
+import type { EventSchemas } from "../core/schemas/events-schema.ts";
+import type { OpenApiSource } from "../core/schemas/openapi.ts";
+import type { Route } from "../core/schemas/route.ts";
 import type { SmokeAnswers, SmokeScenario } from "./smoke-check.ts";
 
 /** What the service says about its HTTP API: the table the app, the client and the OpenAPI file read. */

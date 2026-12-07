@@ -1,8 +1,8 @@
 import { assert, asyncProperty, integer } from "fast-check";
 import { describe, expect, it } from "vitest";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { createMemoryRateLimit } from "../../src/core/memory/rate-limit.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { createMemoryRateLimit } from "../../src/core/adapters/memory/rate-limit.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
 import { repeated } from "../support/repeated.ts";
 
 const start = TimestampSchema.parse("2026-11-27T12:00:00.000Z");

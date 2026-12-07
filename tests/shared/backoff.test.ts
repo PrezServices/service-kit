@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backoffSeconds } from "../../src/core/backoff.ts";
+import { backoffSeconds } from "../../src/core/events/backoff.ts";
 
 describe("backoffSeconds, decision table over how many sends had failed", () => {
   it.each([

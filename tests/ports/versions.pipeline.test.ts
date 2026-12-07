@@ -1,4 +1,4 @@
-import { createMemoryOutbox } from "../../src/core/memory/outbox.ts";
+import { createMemoryOutbox } from "../../src/core/adapters/memory/outbox.ts";
 import { testSource } from "../support/outbox.ts";
 import { versionsPipelineSuite } from "./versions.pipeline.suite.ts";
 

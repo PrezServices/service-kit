@@ -1,8 +1,8 @@
 import { array, assert, integer, property } from "fast-check";
 import { describe, expect, it } from "vitest";
-import { createIds } from "../../src/core/ids.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
+import { createIds } from "../../src/core/shared/ids.ts";
 
 const start = TimestampSchema.parse("2026-11-27T12:00:00.000Z");
 const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";

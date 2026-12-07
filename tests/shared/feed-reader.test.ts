@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createFeedReader, type FeedBinding } from "../../src/core/workers/feed-reader.ts";
-import { readFeedPage, readPrunedFeed } from "../../src/core/zod/feed-page.ts";
+import { createFeedReader, type FeedBinding } from "../../src/core/adapters/workers/feed-reader.ts";
+import { readFeedPage, readPrunedFeed } from "../../src/core/schemas/feed-page.ts";
 import { probeEvent } from "../support/probe.ts";
 
 const event = probeEvent({ number: 1, subject: 1, seq: 1 });

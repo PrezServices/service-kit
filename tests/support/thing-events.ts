@@ -1,10 +1,10 @@
-import type { EventDraft } from "../../src/core/outbox.ts";
+import type { EventDraft } from "../../src/core/events/outbox.ts";
 import {
   type Timestamp,
   TimestampSchema,
   type Ulid,
   UlidSchema,
-} from "../../src/core/zod/brands.ts";
+} from "../../src/core/schemas/brands.ts";
 
 /** The event types the outbox suites store: a thing made, a thing changed, and one nobody here reads. */
 export const thingTypes = {

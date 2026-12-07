@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { D1Queryable } from "../../src/core/d1/database.ts";
-import { D1TimeoutError, d1TimeoutMs, isD1Timeout, timed } from "../../src/core/d1/timeout.ts";
+import type { D1Queryable } from "../../src/core/adapters/d1/database.ts";
+import {
+  D1TimeoutError,
+  d1TimeoutMs,
+  isD1Timeout,
+  timed,
+} from "../../src/core/adapters/d1/timeout.ts";
 import { deferred, outcome, statementOf } from "../support/d1-fakes.ts";
 
 const ms = 250;

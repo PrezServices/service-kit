@@ -1,9 +1,12 @@
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { createD1UnitOfWork } from "../../src/core/d1/unit-of-work.ts";
-import { memoryWrite } from "../../src/core/memory/unit-of-work.ts";
-import { createPostgresUnitOfWork, postgresWrite } from "../../src/core/postgres/unit-of-work.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { createD1UnitOfWork } from "../../src/core/adapters/d1/unit-of-work.ts";
+import { memoryWrite } from "../../src/core/adapters/memory/unit-of-work.ts";
+import {
+  createPostgresUnitOfWork,
+  postgresWrite,
+} from "../../src/core/adapters/postgres/unit-of-work.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { items } from "../fixtures/service/src/adapters/d1/schema.pg.ts";
 import { emptyTables, startPglite } from "../support/pglite.ts";
 
