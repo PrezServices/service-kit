@@ -74,7 +74,7 @@
    Not modelled: the queue's retention (a message gone after 24 hours on Workers
    Free, 172800 seconds on the design), the page size of the feed and the 100 rows
    a run takes for each subscriber, a third version (service-kit contract check refuses it) and a
-   subscriber that switches back. The first is why a service needs Workers Paid. *)
+   subscriber that switches back. The first is why bootstrap asks for Workers Paid. *)
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS Relays, MaxFaults, MaxAttempts,
