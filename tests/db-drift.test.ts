@@ -57,7 +57,7 @@ const fixture = (edits: Record<string, (text: string) => string>): string => {
   }
   mkdirSync(join(root, kitFolder), { recursive: true });
   for (const name of ["schema.ts", "schema.pg.ts"]) {
-    cpSync(join(project, "src", "core", "d1", name), join(root, kitFolder, name));
+    cpSync(join(project, "src", "core", "adapters", "d1", name), join(root, kitFolder, name));
   }
   for (const [config, schema] of [
     ["drizzle.config.ts", "schema.ts"],
@@ -66,7 +66,7 @@ const fixture = (edits: Record<string, (text: string) => string>): string => {
     const text = readFileSync(join(root, config), "utf8");
     writeFileSync(
       join(root, config),
-      named(text, `../../../src/core/d1/${schema}`, `./${join(kitFolder, schema)}`),
+      named(text, `../../../src/core/adapters/d1/${schema}`, `./${join(kitFolder, schema)}`),
     );
   }
   for (const [file, edit] of Object.entries(edits)) {

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import * as fc from "fast-check";
 import { applyEdits, modify } from "jsonc-parser";
 import { describe, expect, it, vi } from "vitest";
-import type { Subscription } from "../src/core/delivery.ts";
+import type { Subscription } from "../src/core/events/delivery.ts";
 import {
   type Io,
   main,

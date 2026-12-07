@@ -1,4 +1,4 @@
-import { type Ulid, UlidSchema } from "../../src/core/zod/brands.ts";
+import { type Ulid, UlidSchema } from "../../src/core/schemas/brands.ts";
 
 /**
  * A ULID made of `prefix` and `position`, written out in 26 characters. A test names an id by a

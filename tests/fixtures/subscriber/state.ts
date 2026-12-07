@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { type D1Binding, openDatabase } from "../../../src/core/d1/database.ts";
-import type { Fields } from "../../../src/core/projection.ts";
+import { type D1Binding, openDatabase } from "../../../src/core/adapters/d1/database.ts";
+import type { Fields } from "../../../src/core/events/projection.ts";
 
 const Flag = z.int().transform((value) => value === 1);
 

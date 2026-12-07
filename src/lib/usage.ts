@@ -180,4 +180,17 @@ keys, one live and one revoked. It prints one JSON line, {url, key, revokedKey},
 runs until it gets SIGTERM, and then ends with 0. PORT picks the port, a free one by default.
 SERVE_VERSION names the run. STORE=pglite keeps the items in an in-process Postgres.
 `,
+  "rewrite-core-imports": `Usage: service-kit rewrite-core-imports [<folder>] [--check]
+
+Rewrites each @prez.services/service-kit/core/<old> path, and each .../dist/core/<old> path, to the
+path its module has since 0.15.0, in the files under <folder>, which is the service root by default:
+.ts, .tsx, .mts, .cts, .js, .jsx, .mjs, .cjs, .json, .jsonc, .md and .mdx, outside node_modules, dist,
+.git, .wrangler, coverage and .stryker-tmp. In a file that names the package, a string that is just
+core/<old>, such as "core/clock", is rewritten too. It prints each file it changed. A path that is
+already a new one is not touched, so a second run changes nothing. A path under core/ that is no
+module of the kit, before or after the move, is left as it is and listed with its file and line.
+--check changes nothing and ends with 1 when any file would change. Run it once after raising the
+kit to 0.15.0, then run the service's formatter, because the new paths sort differently, and its
+checks.
+`,
 } as const;

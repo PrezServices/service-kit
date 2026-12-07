@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryInbox } from "../../src/core/memory/inbox.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { createMemoryInbox } from "../../src/core/adapters/memory/inbox.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { probeProjection } from "../support/probe.ts";
 
 const claim = {

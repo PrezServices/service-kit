@@ -1,7 +1,7 @@
 import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import type { D1Binding } from "../../../src/core/d1/database.ts";
+import type { D1Binding } from "../../../src/core/adapters/d1/database.ts";
 import { emptyState } from "../../fixtures/subscriber/state.ts";
 
 const MigrationsSchema = z.array(z.object({ name: z.string(), queries: z.array(z.string()) }));

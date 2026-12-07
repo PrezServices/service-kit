@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WebhookLog, WebhookLogEntry } from "../../src/core/webhooks.ts";
-import { TimestampSchema, type Ulid, UlidSchema } from "../../src/core/zod/brands.ts";
+import type { WebhookLog, WebhookLogEntry } from "../../src/core/http/webhooks.ts";
+import { TimestampSchema, type Ulid, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { inOrder } from "../support/in-order.ts";
 
 /** How a suite reaches an adapter of the log: the port, and a way to read back what it kept. */

@@ -1,5 +1,9 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { type D1Binding, type D1Session, openDatabase } from "../../src/core/d1/database.ts";
+import {
+  type D1Binding,
+  type D1Session,
+  openDatabase,
+} from "../../src/core/adapters/d1/database.ts";
 
 /**
  * These checks run in `pnpm typecheck`: a type that drifts fails the compile, and the run below

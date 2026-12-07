@@ -10,11 +10,11 @@ import {
   stringMatching,
 } from "fast-check";
 import { describe, expect, it } from "vitest";
-import { authenticate, mintApiKey, parseApiKey } from "../../src/core/api-keys.ts";
-import { createIds } from "../../src/core/ids.ts";
-import { createMemoryApiKeys } from "../../src/core/memory/api-keys.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { createMemoryApiKeys } from "../../src/core/adapters/memory/api-keys.ts";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { authenticate, mintApiKey, parseApiKey } from "../../src/core/http/api-keys.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
+import { createIds } from "../../src/core/shared/ids.ts";
 
 const start = TimestampSchema.parse("2026-11-27T12:00:00.000Z");
 

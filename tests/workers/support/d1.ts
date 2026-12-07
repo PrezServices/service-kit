@@ -1,7 +1,7 @@
 import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { type D1Binding, openDatabase } from "../../../src/core/d1/database.ts";
+import { type D1Binding, openDatabase } from "../../../src/core/adapters/d1/database.ts";
 import {
   apiKeys,
   deadLetters,
@@ -11,8 +11,8 @@ import {
   prunedThrough,
   webhookClaims,
   webhookLog,
-} from "../../../src/core/d1/schema.ts";
-import type { RateLimitBinding } from "../../../src/core/workers/rate-limit.ts";
+} from "../../../src/core/adapters/d1/schema.ts";
+import type { RateLimitBinding } from "../../../src/core/adapters/workers/rate-limit.ts";
 
 const MigrationsSchema = z.array(z.object({ name: z.string(), queries: z.array(z.string()) }));
 

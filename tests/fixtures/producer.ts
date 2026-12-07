@@ -1,5 +1,5 @@
-import type { StoredEvent } from "../../src/core/outbox.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import type { StoredEvent } from "../../src/core/events/outbox.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
 import { paddedUlid } from "../support/ulids.ts";
 
 /** The `source` of the fixture producer's events, which no Worker of this repo is named. */

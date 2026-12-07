@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import type { Subscription } from "../core/delivery.ts";
-import { parseSubscriptions } from "../core/zod/subscriptions.ts";
+import type { Subscription } from "../core/events/delivery.ts";
+import { parseSubscriptions } from "../core/schemas/subscriptions.ts";
 import { ConfigFileError, readWorkerConfig, type WorkerConfig } from "./worker-ids.ts";
 
 /** The two files a service's subscribers are written in: what it sends to, and who it sends to. */

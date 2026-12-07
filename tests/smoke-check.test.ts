@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { Route } from "../src/core/zod/route.ts";
+import type { Route } from "../src/core/schemas/route.ts";
 import {
   type Entry,
   expectedStatus,

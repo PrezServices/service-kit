@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { Subscription } from "../../src/core/delivery.ts";
-import { createLogger } from "../../src/core/log/log.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { createMemoryOutbox } from "../../src/core/memory/outbox.ts";
-import { createMemoryQueue } from "../../src/core/memory/queue.ts";
-import type { EventDraft } from "../../src/core/outbox.ts";
-import { createPruneEventsJob, feedWindowDays, pruneCron } from "../../src/core/prune.ts";
-import { createRelay } from "../../src/core/relay.ts";
-import { runDueJobs } from "../../src/core/scheduled.ts";
-import { createQueuePublisher } from "../../src/core/workers/queue-publisher.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { createMemoryOutbox } from "../../src/core/adapters/memory/outbox.ts";
+import { createMemoryQueue } from "../../src/core/adapters/memory/queue.ts";
+import { createQueuePublisher } from "../../src/core/adapters/workers/queue-publisher.ts";
+import type { Subscription } from "../../src/core/events/delivery.ts";
+import type { EventDraft } from "../../src/core/events/outbox.ts";
+import { createRelay } from "../../src/core/events/relay.ts";
+import { createPruneEventsJob, feedWindowDays, pruneCron } from "../../src/core/jobs/prune.ts";
+import { runDueJobs } from "../../src/core/jobs/scheduled.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
+import { createLogger } from "../../src/core/shared/log/log.ts";
 import { collectLines } from "../support/lines.ts";
 import { wiredOf } from "../support/wired.ts";
 

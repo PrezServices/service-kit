@@ -1,8 +1,8 @@
 import { createHmac } from "node:crypto";
 import { assert, asyncProperty, nat, property, string, uint8Array } from "fast-check";
 import { describe, expect, it } from "vitest";
-import { sameText } from "../../src/core/same-text.ts";
-import { signBody, verifySignature } from "../../src/core/webhooks.ts";
+import { signBody, verifySignature } from "../../src/core/http/webhooks.ts";
+import { sameText } from "../../src/core/shared/same-text.ts";
 
 const secrets = string({ minLength: 1, maxLength: 40 });
 const bodies = uint8Array({ maxLength: 200 }).map((bytes) => Uint8Array.from(bytes));

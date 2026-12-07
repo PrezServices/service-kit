@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { snapshotEntry } from "../../src/core/snapshot.ts";
-import type { FeedBinding } from "../../src/core/workers/feed-reader.ts";
-import { createSnapshotReader } from "../../src/core/workers/snapshot-reader.ts";
-import { UlidSchema } from "../../src/core/zod/brands.ts";
-import { readSnapshot } from "../../src/core/zod/snapshot.ts";
+import type { FeedBinding } from "../../src/core/adapters/workers/feed-reader.ts";
+import { createSnapshotReader } from "../../src/core/adapters/workers/snapshot-reader.ts";
+import { snapshotEntry } from "../../src/core/events/snapshot.ts";
+import { UlidSchema } from "../../src/core/schemas/brands.ts";
+import { readSnapshot } from "../../src/core/schemas/snapshot.ts";
 
 const id = UlidSchema.parse("01JZ00000000000000000000A1");
 const other = UlidSchema.parse("01JZ00000000000000000000A2");

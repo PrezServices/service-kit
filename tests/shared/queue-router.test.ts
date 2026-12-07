@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createQueueRouter } from "../../src/core/workers/queue-router.ts";
+import { createQueueRouter } from "../../src/core/adapters/workers/queue-router.ts";
 
 const routed = () => {
   const calls: string[] = [];

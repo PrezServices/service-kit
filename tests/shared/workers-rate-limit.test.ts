@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createWorkersRateLimit } from "../../src/core/workers/rate-limit.ts";
+import { createWorkersRateLimit } from "../../src/core/adapters/workers/rate-limit.ts";
 
 describe("the Workers rate-limit adapter", () => {
   it("asks the binding about the key it was given and nothing else", async () => {

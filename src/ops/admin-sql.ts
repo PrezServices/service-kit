@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { StoredApiKey } from "../core/api-keys.ts";
+import type { StoredApiKey } from "../core/http/api-keys.ts";
 
 /**
  * The SQL `service-kit admin` sends to `wrangler d1 execute`. A command line carries no bound

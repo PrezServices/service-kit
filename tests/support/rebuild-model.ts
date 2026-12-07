@@ -12,15 +12,15 @@ import {
   tuple,
 } from "fast-check";
 import { expect } from "vitest";
-import { createHandle } from "../../src/core/handle.ts";
-import { createIds, systemRandomBytes } from "../../src/core/ids.ts";
-import type { RebuildInbox } from "../../src/core/inbox.ts";
-import { createLogger } from "../../src/core/log/log.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { createMemoryInbox, type ProjectionRow } from "../../src/core/memory/inbox.ts";
-import { createRebuild, type Rebuild } from "../../src/core/rebuild.ts";
-import type { Snapshot, SnapshotEntry, SnapshotReader } from "../../src/core/snapshot.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { createMemoryInbox, type ProjectionRow } from "../../src/core/adapters/memory/inbox.ts";
+import type { RebuildInbox } from "../../src/core/events/inbox.ts";
+import { createRebuild, type Rebuild } from "../../src/core/events/rebuild.ts";
+import type { Snapshot, SnapshotEntry, SnapshotReader } from "../../src/core/events/snapshot.ts";
+import { createHandle } from "../../src/core/http/handle.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
+import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
+import { createLogger } from "../../src/core/shared/log/log.ts";
 import { inOrder } from "./in-order.ts";
 import { probeProjection } from "./probe.ts";
 import { createProbePublisher } from "./probe-publisher.ts";

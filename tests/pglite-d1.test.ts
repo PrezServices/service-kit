@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { assert, property, string } from "fast-check";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { D1Binding } from "../src/core/d1/database.ts";
+import type { D1Binding } from "../src/core/adapters/d1/database.ts";
 import { createPgliteD1, numberPlaceholders } from "./support/pglite-d1.ts";
 
 const pg = new PGlite();

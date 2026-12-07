@@ -12,7 +12,7 @@ import type { DependencyType, ICruiseOptions, IRegularForbiddenRuleType } from "
 export const kitPackageName = "@prez.services/service-kit";
 
 /**
- * Where dependency-cruiser finds the module `id` of the kit, such as `core/outbox`, when a service
+ * Where dependency-cruiser finds the module `id` of the kit, such as `core/events/outbox`, when a service
  * imports it. The package's `exports` map sends the import to its declaration file, so the path ends
  * in `.d.ts`. A test writes a fake kit package, and the module's file, at this path.
  */
@@ -111,7 +111,7 @@ const onlyTestFiles = String.raw`(?=.*\.test\.ts$)`;
 /** The built files of the kit package, as dependency-cruiser resolves an import of it. */
 const kitDist = `(?:^|/)node_modules/${escapeRegExp(kitPackageName)}/dist/`;
 
-/** A module of the kit by its id, such as `core/outbox`, whether it resolves to its `.d.ts` or its `.js`. */
+/** A module of the kit by its id, such as `core/events/outbox`, whether it resolves to its `.d.ts` or its `.js`. */
 const kitModules = (ids: readonly string[]): string =>
   `${kitDist}(?:${ids.map((id) => escapeRegExp(id.replace(/\.ts$/u, ""))).join("|")})\\.(?:d\\.ts|js)$`;
 
@@ -122,18 +122,18 @@ const kitModules = (ids: readonly string[]): string =>
  * that each of these paths exists.
  */
 export const outboxFiles: readonly string[] = [
-  "core/outbox.ts",
-  "core/delivery.ts",
-  "core/event-versions.ts",
-  "core/relay.ts",
-  "core/prune.ts",
-  "core/d1/outbox.ts",
-  "core/memory/outbox.ts",
-  "core/zod/delivery-row.ts",
-  "core/zod/events-schema.ts",
-  "core/zod/feed-head.ts",
-  "core/zod/feed-page.ts",
-  "core/zod/stored-event.ts",
+  "core/events/outbox.ts",
+  "core/events/delivery.ts",
+  "core/events/event-versions.ts",
+  "core/events/relay.ts",
+  "core/jobs/prune.ts",
+  "core/adapters/d1/outbox.ts",
+  "core/adapters/memory/outbox.ts",
+  "core/schemas/delivery-row.ts",
+  "core/schemas/events-schema.ts",
+  "core/schemas/feed-head.ts",
+  "core/schemas/feed-page.ts",
+  "core/schemas/stored-event.ts",
 ];
 
 /**
@@ -142,16 +142,16 @@ export const outboxFiles: readonly string[] = [
  * them. A test in the kit holds that each of these paths exists.
  */
 export const httpFiles: readonly string[] = [
-  "core/serve.ts",
-  "core/principal.ts",
-  "core/contract-access.ts",
-  "core/job.ts",
-  "core/scheduled.ts",
-  "core/zod/contract.ts",
-  "core/zod/feature.ts",
-  "core/zod/job.ts",
-  "core/zod/openapi.ts",
-  "core/zod/route.ts",
+  "core/http/serve.ts",
+  "core/http/principal.ts",
+  "core/http/contract-access.ts",
+  "core/jobs/job.ts",
+  "core/jobs/scheduled.ts",
+  "core/schemas/contract.ts",
+  "core/schemas/feature.ts",
+  "core/schemas/job.ts",
+  "core/schemas/openapi.ts",
+  "core/schemas/route.ts",
 ];
 
 const filesPattern = (files: readonly string[]): string =>
@@ -442,10 +442,10 @@ const databaseFolders = [...d1Folders, "^src/adapters/postgres/", zone.pglite];
 
 /**
  * What stays inside `d1Folders`: the D1 binding type and `openDatabase`, which the kit's
- * `core/d1/database` holds, and the Drizzle code for SQLite and D1, `drizzle-orm/d1` and
+ * `core/adapters/d1/database` holds, and the Drizzle code for SQLite and D1, `drizzle-orm/d1` and
  * `drizzle-orm/sqlite-core`.
  */
-const d1Modules = `${kitDist}core/d1/database\\.(?:d\\.ts|js)$|(?:^|/)node_modules/drizzle-orm/(?:d1|sqlite-core)/`;
+const d1Modules = `${kitDist}core/adapters/d1/database\\.(?:d\\.ts|js)$|(?:^|/)node_modules/drizzle-orm/(?:d1|sqlite-core)/`;
 
 /**
  * Drizzle itself, which holds the `sql` template. dependency-cruiser reads the module an import
@@ -537,7 +537,7 @@ export const forbidden: IRegularForbiddenRuleType[] = [
   {
     name: "d1-only-in-d1-folders",
     comment:
-      "The D1 binding (the kit's core/d1/database), drizzle-orm/d1 and drizzle-orm/sqlite-core may be imported only in src/adapters/d1 and src/runtime/workers, whatever the registry lets a folder import.",
+      "The D1 binding (the kit's core/adapters/d1/database), drizzle-orm/d1 and drizzle-orm/sqlite-core may be imported only in src/adapters/d1 and src/runtime/workers, whatever the registry lets a folder import.",
     severity: "error",
     from: { path: everyFile, pathNot: d1Folders },
     to: { path: d1Modules },

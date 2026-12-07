@@ -5,7 +5,7 @@ import {
   errorFields,
   type Level,
   type Sink,
-} from "../../src/core/log/log.ts";
+} from "../../src/core/shared/log/log.ts";
 import { parseLine } from "../support/log.ts";
 
 const requestId = "01JZ0000000000000000000001";

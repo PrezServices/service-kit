@@ -1,6 +1,6 @@
 import { assert, integer, property } from "fast-check";
 import { describe, expect, it } from "vitest";
-import { toPage } from "../../src/core/paging.ts";
+import { toPage } from "../../src/core/http/paging.ts";
 
 const rows = (count: number): { id: string }[] =>
   Array.from({ length: count }, (_value, index) => ({ id: `row-${index}` }));

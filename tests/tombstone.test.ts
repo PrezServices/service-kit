@@ -1,4 +1,4 @@
-import { createMemoryInbox } from "../src/core/memory/inbox.ts";
+import { createMemoryInbox } from "../src/core/adapters/memory/inbox.ts";
 import { peopleProjection } from "./fixtures/subscriber/projections.ts";
 import { tombstoneSuite } from "./support/tombstone.suite.ts";
 

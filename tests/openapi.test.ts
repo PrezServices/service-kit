@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { buildOpenApi } from "../src/core/zod/openapi.ts";
-import type { Route } from "../src/core/zod/route.ts";
+import { buildOpenApi } from "../src/core/schemas/openapi.ts";
+import type { Route } from "../src/core/schemas/route.ts";
 import { errors, exampleApi, routes } from "./support/example-api.ts";
 
 const byText = (left: string, right: string): number => left.localeCompare(right, "en");

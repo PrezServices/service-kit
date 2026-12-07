@@ -1,8 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { StoredApiKey } from "../src/core/api-keys.ts";
-import { TimestampSchema, UlidSchema } from "../src/core/zod/brands.ts";
+import type { StoredApiKey } from "../src/core/http/api-keys.ts";
+import { TimestampSchema, UlidSchema } from "../src/core/schemas/brands.ts";
 import {
   insertKeySql,
   keyLine,

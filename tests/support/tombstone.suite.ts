@@ -9,14 +9,14 @@ import {
   tuple,
 } from "fast-check";
 import { describe, expect, it } from "vitest";
-import { systemClock } from "../../src/core/clock.ts";
-import { createHandle } from "../../src/core/handle.ts";
-import { createIds, systemRandomBytes } from "../../src/core/ids.ts";
-import type { RebuildInbox } from "../../src/core/inbox.ts";
-import { createLogger } from "../../src/core/log/log.ts";
-import { createMemoryInbox, type ProjectionRow } from "../../src/core/memory/inbox.ts";
-import type { StoredEvent } from "../../src/core/outbox.ts";
-import { createRebuild } from "../../src/core/rebuild.ts";
+import { createMemoryInbox, type ProjectionRow } from "../../src/core/adapters/memory/inbox.ts";
+import type { RebuildInbox } from "../../src/core/events/inbox.ts";
+import type { StoredEvent } from "../../src/core/events/outbox.ts";
+import { createRebuild } from "../../src/core/events/rebuild.ts";
+import { createHandle } from "../../src/core/http/handle.ts";
+import { systemClock } from "../../src/core/jobs/clock.ts";
+import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
+import { createLogger } from "../../src/core/shared/log/log.ts";
 import { type PersonDetails, producerSource } from "../fixtures/producer.ts";
 import { peopleProjection } from "../fixtures/subscriber/projections.ts";
 import { inOrder } from "./in-order.ts";

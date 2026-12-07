@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Subscription } from "../src/core/delivery.ts";
-import type { PublishedSchema } from "../src/core/zod/events-schema.ts";
+import type { Subscription } from "../src/core/events/delivery.ts";
+import type { PublishedSchema } from "../src/core/schemas/events-schema.ts";
 import { planPublished, subscriptionProblems } from "../src/lib/published-contract.ts";
 
 const at = (version: number) => `contract/published/thing.made.v${version}.json`;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineProjection } from "../../../src/core/zod/projection.ts";
+import { defineProjection } from "../../../src/core/schemas/projection.ts";
 
 /**
  * The fixture producer's persons. `name` and `email` are personal, so a deletion empties them. A

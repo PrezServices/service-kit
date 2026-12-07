@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { ContractBodySchema } from "../../src/core/zod/contract.ts";
-import { Health } from "../../src/core/zod/health.ts";
-import type { ErrorEntry, Route } from "../../src/core/zod/route.ts";
+import { ContractBodySchema } from "../../src/core/schemas/contract.ts";
+import { Health } from "../../src/core/schemas/health.ts";
+import type { ErrorEntry, Route } from "../../src/core/schemas/route.ts";
 import type { KitConfig } from "../../src/lib/kit-config.ts";
 
 const ErrorCodeSchema = z.enum([

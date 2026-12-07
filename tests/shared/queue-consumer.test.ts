@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Handle, Outcome } from "../../src/core/handle.ts";
-import { createLogger, type Level } from "../../src/core/log/log.ts";
-import type { QueueMessage } from "../../src/core/workers/queue.ts";
-import { createQueueConsumer } from "../../src/core/workers/queue-consumer.ts";
+import type { QueueMessage } from "../../src/core/adapters/workers/queue.ts";
+import { createQueueConsumer } from "../../src/core/adapters/workers/queue-consumer.ts";
+import type { Handle, Outcome } from "../../src/core/http/handle.ts";
+import { createLogger, type Level } from "../../src/core/shared/log/log.ts";
 import { parseLine } from "../support/log.ts";
 
 interface Settled {

@@ -1,11 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createD1Outbox, notAnnounced } from "../../src/core/d1/outbox.ts";
-import { deliveries, outbox } from "../../src/core/d1/schema.ts";
-import { createD1UnitOfWork, d1Write, rowsOf } from "../../src/core/d1/unit-of-work.ts";
-import { memoryWrite } from "../../src/core/memory/unit-of-work.ts";
-import type { EventDraft } from "../../src/core/outbox.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { createD1Outbox, notAnnounced } from "../../src/core/adapters/d1/outbox.ts";
+import { deliveries, outbox } from "../../src/core/adapters/d1/schema.ts";
+import { createD1UnitOfWork, d1Write, rowsOf } from "../../src/core/adapters/d1/unit-of-work.ts";
+import { memoryWrite } from "../../src/core/adapters/memory/unit-of-work.ts";
+import type { EventDraft } from "../../src/core/events/outbox.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { items } from "../fixtures/service/src/adapters/d1/schema.ts";
 import { testSource } from "../support/outbox.ts";
 import { applyMigrations, database, emptyTables } from "./support/d1.ts";

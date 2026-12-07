@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EventDraft, EventFeed } from "../../src/core/outbox.ts";
+import type { EventDraft, EventFeed } from "../../src/core/events/outbox.ts";
 import { testSource } from "../support/outbox.ts";
 import { thingEvent, thingTypes } from "../support/thing-events.ts";
 

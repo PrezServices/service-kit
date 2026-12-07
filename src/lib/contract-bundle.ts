@@ -1,4 +1,4 @@
-import { type Contract, ContractSchema, type Read } from "../core/zod/contract.ts";
+import { type Contract, ContractSchema, type Read } from "../core/schemas/contract.ts";
 
 /** Where `make contract` writes the contract of the service, and where the Worker reads it from. */
 export const contractFile = "contract/generated/contract.json";

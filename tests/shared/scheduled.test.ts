@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { describe, expect, it } from "vitest";
-import { D1TimeoutError } from "../../src/core/d1/timeout.ts";
-import { defineJob, type Job } from "../../src/core/job.ts";
-import { createLogger } from "../../src/core/log/log.ts";
-import { runDueJobs } from "../../src/core/scheduled.ts";
+import { D1TimeoutError } from "../../src/core/adapters/d1/timeout.ts";
+import { defineJob, type Job } from "../../src/core/jobs/job.ts";
+import { runDueJobs } from "../../src/core/jobs/scheduled.ts";
+import { createLogger } from "../../src/core/shared/log/log.ts";
 import { collectLines } from "../support/lines.ts";
 import { wiredOf } from "../support/wired.ts";
 

@@ -1,4 +1,4 @@
-import type { Route } from "../core/zod/route.ts";
+import type { Route } from "../core/schemas/route.ts";
 
 /** What one check of the smoke printed, and what it reports when it failed. */
 export interface Verdict {

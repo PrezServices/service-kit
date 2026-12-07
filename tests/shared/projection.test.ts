@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { projectionWrite, subjectWrite } from "../../src/core/projection.ts";
-import { defineProjection } from "../../src/core/zod/projection.ts";
+import { projectionWrite, subjectWrite } from "../../src/core/events/projection.ts";
+import { defineProjection } from "../../src/core/schemas/projection.ts";
 import { probeEvent, probeProjection } from "../support/probe.ts";
 
 const subjectId = probeEvent({ number: 1, subject: 1, seq: 1 }).subject.id;

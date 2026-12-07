@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { StoredEvent } from "../../src/core/outbox.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
-import { defineProjection } from "../../src/core/zod/projection.ts";
+import type { StoredEvent } from "../../src/core/events/outbox.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
+import { defineProjection } from "../../src/core/schemas/projection.ts";
 
 /**
  * A projection of the kit's own, for tests of the kit that are not about any context: subjects of

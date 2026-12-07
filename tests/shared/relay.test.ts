@@ -1,31 +1,31 @@
 import { describe, expect, it, vi } from "vitest";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { createMemoryOutbox } from "../../src/core/adapters/memory/outbox.ts";
+import { createMemoryQueue, type MemoryQueue } from "../../src/core/adapters/memory/queue.ts";
+import { createQueuePublisher } from "../../src/core/adapters/workers/queue-publisher.ts";
 import type {
   DeliveryStore,
   DueDeliveries,
   Publisher,
   Subscription,
-} from "../../src/core/delivery.ts";
-import { createLogger } from "../../src/core/log/log.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { createMemoryOutbox } from "../../src/core/memory/outbox.ts";
-import { createMemoryQueue, type MemoryQueue } from "../../src/core/memory/queue.ts";
-import type { EventDraft, StoredEvent } from "../../src/core/outbox.ts";
+} from "../../src/core/events/delivery.ts";
+import type { EventDraft, StoredEvent } from "../../src/core/events/outbox.ts";
 import {
   createRelay,
   createRelayJob,
   relayCron,
   relayLimit,
   relaysAfter,
-} from "../../src/core/relay.ts";
-import { runDueJobs } from "../../src/core/scheduled.ts";
-import { createQueuePublisher } from "../../src/core/workers/queue-publisher.ts";
+} from "../../src/core/events/relay.ts";
+import { runDueJobs } from "../../src/core/jobs/scheduled.ts";
 import {
   type Timestamp,
   TimestampSchema,
   type Ulid,
   UlidSchema,
-} from "../../src/core/zod/brands.ts";
-import { StoredEventSchema } from "../../src/core/zod/stored-event.ts";
+} from "../../src/core/schemas/brands.ts";
+import { StoredEventSchema } from "../../src/core/schemas/stored-event.ts";
+import { createLogger } from "../../src/core/shared/log/log.ts";
 import { inOrder } from "../support/in-order.ts";
 import { collectLines } from "../support/lines.ts";
 import { runsUntil } from "../support/runs-until.ts";

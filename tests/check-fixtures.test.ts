@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { buildPublishedSchemas, type EventSchemas } from "../src/core/zod/events-schema.ts";
+import { buildPublishedSchemas, type EventSchemas } from "../src/core/schemas/events-schema.ts";
 import {
   findingsOf,
   run as runCheckFixtures,

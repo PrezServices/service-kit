@@ -7,8 +7,8 @@ import {
   type Principal,
   publicPrincipal,
   rateLimitKey,
-} from "../../src/core/principal.ts";
-import { UlidSchema } from "../../src/core/zod/brands.ts";
+} from "../../src/core/http/principal.ts";
+import { UlidSchema } from "../../src/core/schemas/brands.ts";
 
 const publicAt = (ip: string): Principal => ({ kind: "public", ip });
 

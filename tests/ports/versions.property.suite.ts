@@ -1,9 +1,9 @@
 import { array, assert, asyncProperty, constantFrom, integer, option, subarray } from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { Subscription } from "../../src/core/delivery.ts";
-import type { EventVersions } from "../../src/core/event-versions.ts";
-import type { EventFeed, EventSelector, StoredEvent } from "../../src/core/outbox.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import type { Subscription } from "../../src/core/events/delivery.ts";
+import type { EventVersions } from "../../src/core/events/event-versions.ts";
+import type { EventFeed, EventSelector, StoredEvent } from "../../src/core/events/outbox.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { inOrder } from "../support/in-order.ts";
 import {
   built,

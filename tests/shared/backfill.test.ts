@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
+import { createMemoryInbox } from "../../src/core/adapters/memory/inbox.ts";
 import {
   type BackfillSummary,
   backfillBudget,
   createBackfill,
   type FeedEvent,
   type FeedReader,
-} from "../../src/core/backfill.ts";
-import { createHandle, type Handle, type Outcome } from "../../src/core/handle.ts";
-import { createIds, systemRandomBytes } from "../../src/core/ids.ts";
-import { createLogger } from "../../src/core/log/log.ts";
-import { createManualClock } from "../../src/core/memory/clock.ts";
-import { createMemoryInbox } from "../../src/core/memory/inbox.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+} from "../../src/core/events/backfill.ts";
+import { createHandle, type Handle, type Outcome } from "../../src/core/http/handle.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
+import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
+import { createLogger } from "../../src/core/shared/log/log.ts";
 import { parseLine } from "../support/log.ts";
 import { probeEvent, probeProjection } from "../support/probe.ts";
 import { readsOf } from "../support/reads.ts";

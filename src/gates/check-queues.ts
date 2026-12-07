@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import type { Subscription } from "../core/delivery.ts";
-import { queueNameFor } from "../core/queue-names.ts";
+import type { Subscription } from "../core/events/delivery.ts";
+import { queueNameFor } from "../core/events/queue-names.ts";
 import { missingCredentials } from "../lib/bootstrap-steps.ts";
 import { PermissionDenied } from "../lib/permission-denied.ts";
 import { readServiceFiles } from "../lib/service-files.ts";

@@ -1,5 +1,5 @@
 import type { PGlite, QueryOptions, Results } from "@electric-sql/pglite";
-import type { D1Binding, D1Session } from "../../src/core/d1/database.ts";
+import type { D1Binding, D1Session } from "../../src/core/adapters/d1/database.ts";
 import { inOrder } from "./in-order.ts";
 
 /*

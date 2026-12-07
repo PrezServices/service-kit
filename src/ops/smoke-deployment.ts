@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { z } from "zod";
-import { Health } from "../core/zod/health.ts";
+import { Health } from "../core/schemas/health.ts";
 import { usages } from "../lib/usage.ts";
 
 const usage = usages["smoke-deployment"];

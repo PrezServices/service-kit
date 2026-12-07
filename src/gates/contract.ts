@@ -1,12 +1,12 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { newestOf, versionProblems } from "../core/event-versions.ts";
-import { fail, type Result } from "../core/result.ts";
-import { buildEventsSchema, buildPublishedSchemas } from "../core/zod/events-schema.ts";
-import { jsonText } from "../core/zod/json-schema.ts";
-import { buildOpenApi } from "../core/zod/openapi.ts";
-import { parseSubscriptions, type SubscriptionsFile } from "../core/zod/subscriptions.ts";
+import { newestOf, versionProblems } from "../core/events/event-versions.ts";
+import { buildEventsSchema, buildPublishedSchemas } from "../core/schemas/events-schema.ts";
+import { jsonText } from "../core/schemas/json-schema.ts";
+import { buildOpenApi } from "../core/schemas/openapi.ts";
+import { parseSubscriptions, type SubscriptionsFile } from "../core/schemas/subscriptions.ts";
+import { fail, type Result } from "../core/shared/result.ts";
 import { buildContract, contractFile } from "../lib/contract-bundle.ts";
 import { type KitConfig, loadKitConfig } from "../lib/kit-config.ts";
 import { planPublished, subscriptionProblems } from "../lib/published-contract.ts";
@@ -79,7 +79,7 @@ const readSubscriptions = async (root: URL): Promise<Result<SubscriptionsFile, s
  * `generate` writes `contract/generated/` and `contract/published/` from the contract, and writes
  * nothing when any of it is refused. `check` fails when a written file differs from a fresh
  * generation, when a published event version changed in a way its readers cannot take, when a type
- * serves versions the window does not allow (see `core/event-versions.ts`), and when
+ * serves versions the window does not allow (see `core/events/event-versions.ts`), and when
  * `subscriptions.json` sends an event type the service does not publish. `root` is the package,
  * and `config` is what its `kit.config.ts` says about its API and events.
  * A file that cannot be built is refused by name, and the others are still checked.

@@ -1,5 +1,5 @@
-import type { ReadVersion } from "../../src/core/handle.ts";
-import type { Projection } from "../../src/core/projection.ts";
+import type { Projection } from "../../src/core/events/projection.ts";
+import type { ReadVersion } from "../../src/core/http/handle.ts";
 
 /**
  * The reads of a subscriber whose projections take every type they list at `version`, which is what

@@ -1,8 +1,12 @@
-import type { FeedEvent, FeedReader } from "../../src/core/backfill.ts";
-import type { ProjectionRow } from "../../src/core/memory/inbox.ts";
-import type { StoredEvent } from "../../src/core/outbox.ts";
-import { type Snapshot, type SnapshotReader, snapshotEntry } from "../../src/core/snapshot.ts";
-import type { Ulid } from "../../src/core/zod/brands.ts";
+import type { ProjectionRow } from "../../src/core/adapters/memory/inbox.ts";
+import type { FeedEvent, FeedReader } from "../../src/core/events/backfill.ts";
+import type { StoredEvent } from "../../src/core/events/outbox.ts";
+import {
+  type Snapshot,
+  type SnapshotReader,
+  snapshotEntry,
+} from "../../src/core/events/snapshot.ts";
+import type { Ulid } from "../../src/core/schemas/brands.ts";
 import { probeEvent } from "./probe.ts";
 
 /** What a probe subject holds: its personal fields are `name` and `email`. */

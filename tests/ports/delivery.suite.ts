@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { DeliveryStore, Subscription } from "../../src/core/delivery.ts";
-import type { EventDraft } from "../../src/core/outbox.ts";
-import { TimestampSchema } from "../../src/core/zod/brands.ts";
+import type { DeliveryStore, Subscription } from "../../src/core/events/delivery.ts";
+import type { EventDraft } from "../../src/core/events/outbox.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
 import { testSource } from "../support/outbox.ts";
 import {
   changedAt,

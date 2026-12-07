@@ -1,10 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { buffer } from "node:stream/consumers";
 import { createServerModuleRunner, createServer as createViteServer } from "vite";
-import { parseApiKey } from "../core/api-keys.ts";
-import type { MemoryApiKeys } from "../core/memory/api-keys.ts";
-import type { ManualClock } from "../core/memory/clock.ts";
-import { type Principal, publicPrincipal } from "../core/principal.ts";
+import type { MemoryApiKeys } from "../core/adapters/memory/api-keys.ts";
+import type { ManualClock } from "../core/adapters/memory/clock.ts";
+import { parseApiKey } from "../core/http/api-keys.ts";
+import { type Principal, publicPrincipal } from "../core/http/principal.ts";
 
 /** What this script uses of the runtime that `src/runtime/memory/compose.ts` of the service makes. */
 interface MemoryRuntime {

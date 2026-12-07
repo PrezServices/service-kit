@@ -1,4 +1,4 @@
-import type { Level, Sink } from "../../src/core/log/log.ts";
+import type { Level, Sink } from "../../src/core/shared/log/log.ts";
 import { parseLine } from "./log.ts";
 
 /** The fields of a logged line, with the ones the tests read named so they are read by a dot. */

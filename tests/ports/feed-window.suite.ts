@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { DeliveryStore, Subscription } from "../../src/core/delivery.ts";
-import type { EventDraft, EventFeed } from "../../src/core/outbox.ts";
-import { type Timestamp, TimestampSchema, type Ulid } from "../../src/core/zod/brands.ts";
+import type { DeliveryStore, Subscription } from "../../src/core/events/delivery.ts";
+import type { EventDraft, EventFeed } from "../../src/core/events/outbox.ts";
+import { type Timestamp, TimestampSchema, type Ulid } from "../../src/core/schemas/brands.ts";
 import { thingEvent, thingTypes } from "../support/thing-events.ts";
 
 /**

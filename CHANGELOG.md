@@ -1,5 +1,135 @@
 # Changelog
 
+## 0.15.0
+
+Breaking. The modules under `core/` moved from one flat folder, and from the folders `d1`, `memory`,
+`postgres`, `workers`, `zod` and `log`, into folders by area. It is a move and nothing more: each module
+has the code it had in 0.14.1 and exports the same names. The old flat paths are gone, with no alias
+left behind, so a service imports the new ones.
+
+### What moved
+
+- `core/events/`: `outbox`, `relay`, `delivery`, `event-versions`, `queue-names`, `backoff`, `inbox`,
+  `projection`, `rebuild`, `backfill`, `snapshot` and `dead-letters`.
+- `core/http/`: `serve`, `handle`, `principal`, `api-keys`, `rate-limit`, `paging`, `contract-access` and
+  `webhooks`.
+- `core/jobs/`: `job`, `scheduled`, `prune` and `clock`.
+- `core/shared/`: `ports`, `unit-of-work`, `result`, `failure`, `ids` and `same-text`, and the logger as
+  `core/shared/log/log`.
+- `core/schemas/`: everything that was in `core/zod/`.
+- `core/adapters/`: `d1/`, `memory/`, `postgres/` and `workers/`, each with the modules it had.
+
+### Upgrading a service
+
+Raise `@prez.services/service-kit` to 0.15.0, then run this once in the service:
+
+```sh
+pnpm exec service-kit rewrite-core-imports
+```
+
+It rewrites each `@prez.services/service-kit/core/<old>` path in the service to `.../core/<new>`, from
+the table below. That covers imports, `vi.mock` and dynamic `import()` calls, `declare module` blocks,
+the `dist/core/...` files a Drizzle config names, and the same paths in JSON and Markdown. It reads
+the `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.json`, `.jsonc`, `.md` and `.mdx` files under
+the service root, and skips `node_modules`, `dist`, `.git`, `.wrangler`, `coverage` and `.stryker-tmp`. It prints
+each file it changed, and a second run changes nothing. In a file that names the package, a string
+that is just `core/<old>`, such as `"core/clock"` in a test that names kit modules by id, is rewritten
+too. A path under `core/` that is no module of the kit, before or after the move, is left as it is and
+listed with its file and line, which is how a Markdown mention of a folder such as `core/zod/` shows
+up. `service-kit rewrite-core-imports <folder>` rewrites one folder, and `--check` changes nothing
+and ends with 1 when a file would change.
+
+Then run the service's formatter, which sorts the imports again because the new paths sort
+differently (`pnpm exec biome check --write` for a service that uses Biome), and then its own checks.
+A service that skips the command sees `Cannot find module` for each old path.
+
+### Old path to new path
+
+Each path below is under `@prez.services/service-kit/`.
+
+| Old path | New path |
+| --- | --- |
+| `core/outbox` | `core/events/outbox` |
+| `core/relay` | `core/events/relay` |
+| `core/delivery` | `core/events/delivery` |
+| `core/event-versions` | `core/events/event-versions` |
+| `core/queue-names` | `core/events/queue-names` |
+| `core/backoff` | `core/events/backoff` |
+| `core/inbox` | `core/events/inbox` |
+| `core/projection` | `core/events/projection` |
+| `core/rebuild` | `core/events/rebuild` |
+| `core/backfill` | `core/events/backfill` |
+| `core/snapshot` | `core/events/snapshot` |
+| `core/dead-letters` | `core/events/dead-letters` |
+| `core/serve` | `core/http/serve` |
+| `core/handle` | `core/http/handle` |
+| `core/principal` | `core/http/principal` |
+| `core/api-keys` | `core/http/api-keys` |
+| `core/rate-limit` | `core/http/rate-limit` |
+| `core/paging` | `core/http/paging` |
+| `core/contract-access` | `core/http/contract-access` |
+| `core/webhooks` | `core/http/webhooks` |
+| `core/job` | `core/jobs/job` |
+| `core/scheduled` | `core/jobs/scheduled` |
+| `core/prune` | `core/jobs/prune` |
+| `core/clock` | `core/jobs/clock` |
+| `core/ports` | `core/shared/ports` |
+| `core/unit-of-work` | `core/shared/unit-of-work` |
+| `core/result` | `core/shared/result` |
+| `core/failure` | `core/shared/failure` |
+| `core/ids` | `core/shared/ids` |
+| `core/same-text` | `core/shared/same-text` |
+| `core/log/log` | `core/shared/log/log` |
+| `core/zod/brands` | `core/schemas/brands` |
+| `core/zod/claim-row` | `core/schemas/claim-row` |
+| `core/zod/contract` | `core/schemas/contract` |
+| `core/zod/delivery-row` | `core/schemas/delivery-row` |
+| `core/zod/events-schema` | `core/schemas/events-schema` |
+| `core/zod/feature` | `core/schemas/feature` |
+| `core/zod/feed-head` | `core/schemas/feed-head` |
+| `core/zod/feed-page` | `core/schemas/feed-page` |
+| `core/zod/health` | `core/schemas/health` |
+| `core/zod/job` | `core/schemas/job` |
+| `core/zod/json-schema` | `core/schemas/json-schema` |
+| `core/zod/openapi` | `core/schemas/openapi` |
+| `core/zod/projection` | `core/schemas/projection` |
+| `core/zod/route` | `core/schemas/route` |
+| `core/zod/rows` | `core/schemas/rows` |
+| `core/zod/snapshot` | `core/schemas/snapshot` |
+| `core/zod/stored-api-key` | `core/schemas/stored-api-key` |
+| `core/zod/stored-event` | `core/schemas/stored-event` |
+| `core/zod/subscriptions` | `core/schemas/subscriptions` |
+| `core/d1/api-keys` | `core/adapters/d1/api-keys` |
+| `core/d1/database` | `core/adapters/d1/database` |
+| `core/d1/dead-letters` | `core/adapters/d1/dead-letters` |
+| `core/d1/inbox` | `core/adapters/d1/inbox` |
+| `core/d1/outbox` | `core/adapters/d1/outbox` |
+| `core/d1/schema.pg` | `core/adapters/d1/schema.pg` |
+| `core/d1/schema` | `core/adapters/d1/schema` |
+| `core/d1/session` | `core/adapters/d1/session` |
+| `core/d1/timeout` | `core/adapters/d1/timeout` |
+| `core/d1/unit-of-work` | `core/adapters/d1/unit-of-work` |
+| `core/d1/webhook-log` | `core/adapters/d1/webhook-log` |
+| `core/postgres/database` | `core/adapters/postgres/database` |
+| `core/postgres/unit-of-work` | `core/adapters/postgres/unit-of-work` |
+| `core/memory/api-keys` | `core/adapters/memory/api-keys` |
+| `core/memory/clock` | `core/adapters/memory/clock` |
+| `core/memory/dead-letters` | `core/adapters/memory/dead-letters` |
+| `core/memory/inbox` | `core/adapters/memory/inbox` |
+| `core/memory/outbox` | `core/adapters/memory/outbox` |
+| `core/memory/queue` | `core/adapters/memory/queue` |
+| `core/memory/rate-limit` | `core/adapters/memory/rate-limit` |
+| `core/memory/unit-of-work` | `core/adapters/memory/unit-of-work` |
+| `core/memory/webhook-log` | `core/adapters/memory/webhook-log` |
+| `core/workers/dead-letter-consumer` | `core/adapters/workers/dead-letter-consumer` |
+| `core/workers/feed-reader` | `core/adapters/workers/feed-reader` |
+| `core/workers/queue-consumer` | `core/adapters/workers/queue-consumer` |
+| `core/workers/queue-publisher` | `core/adapters/workers/queue-publisher` |
+| `core/workers/queue-router` | `core/adapters/workers/queue-router` |
+| `core/workers/queue` | `core/adapters/workers/queue` |
+| `core/workers/rate-limit` | `core/adapters/workers/rate-limit` |
+| `core/workers/snapshot-reader` | `core/adapters/workers/snapshot-reader` |
+
 ## 0.14.1
 
 0.14.0 was meant to remove only what reads another service. It also removed commands that work on

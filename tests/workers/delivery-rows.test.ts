@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createD1Outbox } from "../../src/core/d1/outbox.ts";
-import { deliveries, outbox } from "../../src/core/d1/schema.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import { createD1Outbox } from "../../src/core/adapters/d1/outbox.ts";
+import { deliveries, outbox } from "../../src/core/adapters/d1/schema.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { testSource, unsubscribed } from "../support/outbox.ts";
 import { applyMigrations, database, emptyTables } from "./support/d1.ts";
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { z } from "zod";
-import { type Database, openDatabase } from "../../src/core/d1/database.ts";
+import { type Database, openDatabase } from "../../src/core/adapters/d1/database.ts";
 import { inOrder } from "./in-order.ts";
 import { createPgliteD1 } from "./pglite-d1.ts";
 

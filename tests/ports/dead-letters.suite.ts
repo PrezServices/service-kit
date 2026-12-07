@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DeadLetter, DeadLetters } from "../../src/core/dead-letters.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/zod/brands.ts";
+import type { DeadLetter, DeadLetters } from "../../src/core/events/dead-letters.ts";
+import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 
 /** How a suite reaches an adapter of the dead letters: the port, and a read of what it stored. */
 export interface DeadLettersHarness {

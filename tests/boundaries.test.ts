@@ -138,6 +138,8 @@ type Verdict = (typeof rule)[keyof typeof rule];
 describe("the rules of this package's own src", () => {
   const importerIds = [
     "core",
+    "coreShared",
+    "coreAdapters",
     "coreD1",
     "corePostgres",
     "coreZod",
@@ -153,6 +155,8 @@ describe("the rules of this package's own src", () => {
   const targetIds = [
     "sameFolder",
     "core",
+    "coreShared",
+    "coreAdapters",
     "coreD1",
     "coreD1Database",
     "corePostgres",
@@ -179,13 +183,15 @@ describe("the rules of this package's own src", () => {
   type TargetId = (typeof targetIds)[number];
 
   const importerFile: Record<ImporterId, string> = {
-    core: "src/core/importer.ts",
-    coreD1: "src/core/d1/importer.ts",
-    corePostgres: "src/core/postgres/importer.ts",
-    coreZod: "src/core/zod/importer.ts",
-    coreMemory: "src/core/memory/importer.ts",
-    coreLog: "src/core/log/importer.ts",
-    coreWorkers: "src/core/workers/importer.ts",
+    core: "src/core/events/importer.ts",
+    coreShared: "src/core/shared/importer.ts",
+    coreAdapters: "src/core/adapters/importer.ts",
+    coreD1: "src/core/adapters/d1/importer.ts",
+    corePostgres: "src/core/adapters/postgres/importer.ts",
+    coreZod: "src/core/schemas/importer.ts",
+    coreMemory: "src/core/adapters/memory/importer.ts",
+    coreLog: "src/core/shared/log/importer.ts",
+    coreWorkers: "src/core/adapters/workers/importer.ts",
     lib: "src/lib/importer.ts",
     gates: "src/gates/importer.ts",
     ops: "src/ops/importer.ts",
@@ -225,14 +231,16 @@ describe("the rules of this package's own src", () => {
   const isPackageId = (id: TargetId): id is PackageId => id in packageImport;
 
   const targetFile: Record<Exclude<TargetId, "sameFolder" | PackageId>, string> = {
-    core: "src/core/target.ts",
-    coreD1: "src/core/d1/target.ts",
-    coreD1Database: "src/core/d1/database.ts",
-    corePostgres: "src/core/postgres/target.ts",
-    coreZod: "src/core/zod/target.ts",
-    coreMemory: "src/core/memory/target.ts",
-    coreLog: "src/core/log/target.ts",
-    coreWorkers: "src/core/workers/target.ts",
+    core: "src/core/events/target.ts",
+    coreShared: "src/core/shared/target.ts",
+    coreAdapters: "src/core/adapters/target.ts",
+    coreD1: "src/core/adapters/d1/target.ts",
+    coreD1Database: "src/core/adapters/d1/database.ts",
+    corePostgres: "src/core/adapters/postgres/target.ts",
+    coreZod: "src/core/schemas/target.ts",
+    coreMemory: "src/core/adapters/memory/target.ts",
+    coreLog: "src/core/shared/log/target.ts",
+    coreWorkers: "src/core/adapters/workers/target.ts",
     lib: "src/lib/target.ts",
     gates: "src/gates/target.ts",
     ops: "src/ops/target.ts",
@@ -267,9 +275,16 @@ describe("the rules of this package's own src", () => {
   const without = (list: TargetId[], ...left: TargetId[]): TargetId[] =>
     list.filter((id) => !left.includes(id));
 
-  /** Every folder of src/core, the top level and each technology folder. */
+  /**
+   * Every folder of src/core: the folders outside every technology folder (`core` stands for events,
+   * http and jobs, `coreShared` for shared, which holds the logger's folder, and `coreAdapters` for
+   * adapters, which holds the technology folders) and each technology folder. A folder that holds a
+   * technology folder gets none of its packages.
+   */
   const kitCore = ids(
     "core",
+    "coreShared",
+    "coreAdapters",
     "coreD1",
     "coreD1Database",
     "corePostgres",
@@ -311,6 +326,8 @@ describe("the rules of this package's own src", () => {
    */
   const rows: Record<ImporterId, Row> = {
     core: coreRow([]),
+    coreShared: coreRow([]),
+    coreAdapters: coreRow([]),
     coreD1: coreRow(drizzle),
     corePostgres: coreRow(drizzle),
     coreZod: coreRow(ids("zod")),
@@ -402,7 +419,7 @@ describe("the rules of this package's own src", () => {
           expect(verdictsOf(importer, target), `${importer} imports ${target}`).toHaveLength(1);
         }
       }
-      expect(importerIds.length * targetIds.length).toBe(242);
+      expect(importerIds.length * targetIds.length).toBe(312);
     });
 
     it("cruises every file and resolves every import", () => {
@@ -424,8 +441,8 @@ describe("the rules of this package's own src", () => {
     it("refuses a file outside core, lib, gates, ops and cli that imports anything", async () => {
       expect(
         await only({
-          "src/core/target.ts": "export {};\n",
-          "src/loose.ts": 'import "./core/target.ts";\nexport {};\n',
+          "src/core/events/target.ts": "export {};\n",
+          "src/loose.ts": 'import "./core/events/target.ts";\nexport {};\n',
           "src/other/package.ts": 'import "zod";\nexport {};\n',
         }),
       ).toEqual([
@@ -446,8 +463,10 @@ describe("the rules of this package's own src", () => {
 
     it("refuses a module only the Workers runtime provides, and reports it as that and no other", async () => {
       expect(
-        await only({ "src/core/workers/a.ts": 'import "cloudflare:workers";\nexport {};\n' }),
-      ).toEqual([{ rule: "no-runtime-modules", from: "src/core/workers/a.ts" }]);
+        await only({
+          "src/core/adapters/workers/a.ts": 'import "cloudflare:workers";\nexport {};\n',
+        }),
+      ).toEqual([{ rule: "no-runtime-modules", from: "src/core/adapters/workers/a.ts" }]);
     });
 
     it("refuses the file that imports src/cli from outside it, whichever folder it is in", async () => {
@@ -464,22 +483,35 @@ describe("the rules of this package's own src", () => {
   });
 
   describe("the registered folders", () => {
-    it("names only folders of src/core that exist", () => {
-      const folders = readdirSync(join(repo, "src", "core"), { withFileTypes: true })
+    /** Every folder below src/core, at any depth, as a path below src/core. */
+    const foldersOnDisk = (below = ""): string[] =>
+      readdirSync(join(repo, "src", "core", below), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .toSorted(byName);
+        .flatMap((entry) => {
+          const path = below === "" ? entry.name : `${below}/${entry.name}`;
+          return [path].concat(foldersOnDisk(path));
+        });
+
+    /**
+     * The folders of src/core that import no package and hold no technology of their own: the areas
+     * the files are sorted into, and the folder the technology folders of the adapters sit in.
+     */
+    const plainFolders = ["adapters", "events", "http", "jobs", "shared"];
+
+    it("names only folders of src/core that exist", () => {
+      const folders = foldersOnDisk();
       for (const folder of Object.keys(helperFolders)) {
         expect(folders, `src/core/${folder} is in helperFolders but not on disk`).toContain(folder);
+      }
+      for (const folder of plainFolders) {
+        expect(folders, `src/core/${folder} is a plain folder but not on disk`).toContain(folder);
       }
     });
 
     it("leaves no folder of src/core out, so a new technology is listed with its packages", () => {
-      const folders = readdirSync(join(repo, "src", "core"), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .toSorted(byName);
-      expect(folders).toEqual(Object.keys(helperFolders).toSorted(byName));
+      expect(foldersOnDisk().toSorted(byName)).toEqual(
+        [...Object.keys(helperFolders), ...plainFolders].toSorted(byName),
+      );
     });
   });
 });
@@ -529,7 +561,7 @@ describe("the rules a service runs against the installed package", () => {
     const report = await runBoundaries(
       writeTree({
         ...fakePackages(),
-        ...fakeKit(["core/ids"], true),
+        ...fakeKit(["core/shared/ids"], true),
         "src/ports/mail.ts": "export {};\n",
         "src/domain/mail.ts": "export {};\n",
         "src/adapters/cloudflare-email/helper.ts": "export {};\n",
@@ -552,13 +584,13 @@ describe("the rules a service runs against the installed package", () => {
   };
 
   const kitIds: Record<KitId, string> = {
-    core: "core/ids",
-    coreD1: "core/d1/session",
-    coreD1Database: "core/d1/database",
-    coreOutbox: "core/outbox",
-    coreD1Outbox: "core/d1/outbox",
-    coreHttp: "core/serve",
-    coreRoute: "core/zod/route",
+    core: "core/shared/ids",
+    coreD1: "core/adapters/d1/session",
+    coreD1Database: "core/adapters/d1/database",
+    coreOutbox: "core/events/outbox",
+    coreD1Outbox: "core/adapters/d1/outbox",
+    coreHttp: "core/http/serve",
+    coreRoute: "core/schemas/route",
     coreHono: "core/hono/target",
     kitLib: "lib/kit-config",
     kitGates: "gates/contract",
@@ -745,7 +777,7 @@ describe("the rules a service runs against the installed package", () => {
             "../../ports/mail.ts",
             "../../domain/mail.ts",
             "./helper.ts",
-            specifierOf("core/ids"),
+            specifierOf("core/shared/ids"),
           ]),
         }),
       ).toEqual([]);

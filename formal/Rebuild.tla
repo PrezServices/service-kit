@@ -30,7 +30,7 @@
      missing event can be the tombstone, and the copy then keeps its personal
      data. The publisher's Worker starts the database session of both routes
      on the primary, whatever bookmark the caller sent (readsPrimary in the
-     route table, and sessionStart in core/d1/session.ts).
+     route table, and sessionStart in core/adapters/d1/session.ts).
    The rebuild is optional: a copy that is never rebuilt must also end equal.
    Faults are counted: MaxFaults lost acks in all.
    The constants hold the rejected designs, each seen failing in variants.sh. The

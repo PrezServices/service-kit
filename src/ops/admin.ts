@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { mintApiKey } from "../core/api-keys.ts";
-import { systemClock } from "../core/clock.ts";
-import { createIds, systemRandomBytes } from "../core/ids.ts";
+import { mintApiKey } from "../core/http/api-keys.ts";
+import { systemClock } from "../core/jobs/clock.ts";
+import { createIds, systemRandomBytes } from "../core/shared/ids.ts";
 import { usages } from "../lib/usage.ts";
 import { parseTarget, type Ran, runWrangler, type Target, targetFlags } from "../lib/wrangler.ts";
 import {
