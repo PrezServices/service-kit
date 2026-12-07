@@ -43,14 +43,6 @@ interface SmokeConfig {
   readonly answers?: SmokeAnswers;
 }
 
-/** Where the registry of services is, and whose repositories hold the services. */
-export interface RegistryConfig {
-  /** The GitHub repository that holds the registry's `services.json`, as `owner/name`. */
-  readonly repository: string;
-  /** The GitHub owner of the services' repositories, as `rotate-contract-key` writes each one's secret to `owner/service`. */
-  readonly owner: string;
-}
-
 /**
  * What a service hands the kit. The service's `kit.config.ts` at its root exports one as
  * `kitConfig`, and only the kit's scripts load it. Worker code never does: it gets routes and
@@ -60,7 +52,6 @@ export interface KitConfig {
   readonly api: ApiConfig;
   readonly events: EventsConfig;
   readonly smoke: SmokeConfig;
-  readonly registry: RegistryConfig;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -76,18 +67,9 @@ const ConfigModule = z.object({
       isObject(value) &&
       isObject(value["api"]) &&
       isObject(value["events"]) &&
-      isObject(value["smoke"]) &&
-      isObject(value["registry"]),
-    "kitConfig must be an object with an `api`, an `events`, a `smoke` and a `registry`.",
+      isObject(value["smoke"]),
+    "kitConfig must be an object with an `api`, an `events` and a `smoke`.",
   ),
-});
-
-/** The settings of the registry, which no default stands in for: each names a real place. */
-const RegistrySchema = z.object({
-  repository: z.string().regex(/^[\w.-]+\/[\w.-]+$/u, "registry.repository must be `owner/name`"),
-  owner: z
-    .string()
-    .regex(/^[\w.-]+$/u, "registry.owner must be a GitHub user or organisation name"),
 });
 
 const HttpStatus = z.number().int().min(100).max(599);
@@ -126,11 +108,6 @@ export const loadKitConfig = async (root: URL | string): Promise<KitConfig> => {
   if (!parsed.success) {
     const why = parsed.error.issues.map((issue) => issue.message).join(" ");
     throw new Error(`kit.config.ts must export \`kitConfig\`, a KitConfig: ${why}`);
-  }
-  const registry = RegistrySchema.safeParse(parsed.data.kitConfig.registry);
-  if (!registry.success) {
-    const why = registry.error.issues.map((issue) => issue.message).join(" ");
-    throw new Error(`kit.config.ts must export \`kitConfig\` with a valid \`registry\`: ${why}`);
   }
   const problems = answerProblems(parsed.data.kitConfig);
   if (problems.length > 0) {

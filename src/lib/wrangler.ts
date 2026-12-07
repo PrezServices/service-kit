@@ -59,22 +59,14 @@ const wranglerBin = (root: string): string =>
   process.env["WRANGLER_BIN"] ?? join(root, "node_modules", ".bin", "wrangler");
 
 /**
- * Runs `wrangler <args>` in the service at `root`. With `capture` its output is returned, otherwise it goes to the terminal.
- * `input` is what a captured run feeds to Wrangler's standard input, for a value that must not be
- * an argument or sit in a file. Without it Wrangler's standard input is empty, so it cannot wait
- * for a prompt.
+ * Runs `wrangler <args>` in the service at `root` and returns its output. Wrangler's standard input
+ * is empty, so it cannot wait for a prompt.
  */
-export const runWrangler = (
-  root: string,
-  args: readonly string[],
-  capture: boolean,
-  input?: string,
-): Ran => {
+export const runWrangler = (root: string, args: readonly string[]): Ran => {
   const run = spawnSync(wranglerBin(root), [...args], {
     cwd: root,
     encoding: "utf8",
-    stdio: capture ? [input === undefined ? "ignore" : "pipe", "pipe", "pipe"] : "inherit",
-    input,
+    stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
   });
   return {
@@ -84,12 +76,3 @@ export const runWrangler = (
     error: run.error,
   };
 };
-
-/** What a command runs Wrangler with: the arguments, whether to capture its output, and its input. */
-export type Runner = (args: readonly string[], capture: boolean, input?: string) => Ran;
-
-/** `runWrangler` fixed to the service at `root`. */
-export const wranglerIn =
-  (root: string): Runner =>
-  (args, capture, input) =>
-    runWrangler(root, args, capture, input);

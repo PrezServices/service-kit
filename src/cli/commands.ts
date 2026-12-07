@@ -37,29 +37,10 @@ export const commands: readonly Command[] = [
     load: () => import("../gates/contract.ts"),
   },
   {
-    name: "contracts",
-    summary:
-      "check or live: hold the events this service reads and serves to the registered services",
-    usage: usages.contracts,
-    load: () => import("../gates/contracts.ts"),
-  },
-  {
     name: "check-fixtures",
     summary: "Fail unless each event fixture matches the published schema of its type and version",
     usage: usages["check-fixtures"],
     load: () => import("../gates/check-fixtures.ts"),
-  },
-  {
-    name: "check-queues",
-    summary: "Fail unless the queue of each subscriber exists in the Cloudflare account",
-    usage: usages["check-queues"],
-    load: () => import("../gates/check-queues.ts"),
-  },
-  {
-    name: "bindings",
-    summary: "check or generate the producer bindings and subscriptions.json from the registry",
-    usage: usages.bindings,
-    load: () => import("../ops/bindings.ts"),
   },
   {
     name: "db-drift",
@@ -86,13 +67,6 @@ export const commands: readonly Command[] = [
     load: () => import("../gates/schema-parity.ts"),
   },
   {
-    name: "secrets-check",
-    summary:
-      "Fail when the secrets the Worker reads, secrets.json, wrangler.jsonc and the README disagree",
-    usage: usages["secrets-check"],
-    load: () => import("../gates/secrets-check.ts"),
-  },
-  {
     name: "smoke",
     summary: "Run the built Worker with wrangler dev and call every route of the API table",
     usage: usages.smoke,
@@ -105,40 +79,10 @@ export const commands: readonly Command[] = [
     load: () => import("../gates/mutation.ts"),
   },
   {
-    name: "bootstrap",
-    summary: "Create the D1 database, queues, ids and generated secrets a service needs, once",
-    usage: usages.bootstrap,
-    load: () => import("../ops/bootstrap.ts"),
-  },
-  {
-    name: "migrate",
-    summary: "Apply migrations/d1 to the D1 database, locally or with --remote",
-    usage: usages.migrate,
-    load: () => import("../ops/migrate.ts"),
-  },
-  {
     name: "admin",
     summary: "keys create, revoke or list: the operator's tool for API keys",
     usage: usages.admin,
     load: () => import("../ops/admin.ts"),
-  },
-  {
-    name: "rotate-contract-key",
-    summary: "Write a new CONTRACT_READ_KEY to every registered service and its repository",
-    usage: usages["rotate-contract-key"],
-    load: () => import("../ops/rotate-contract-key.ts"),
-  },
-  {
-    name: "refuse-unbootstrapped",
-    summary: "Fail when wrangler.jsonc still holds the template's placeholder ids",
-    usage: usages["refuse-unbootstrapped"],
-    load: () => import("../ops/refuse-unbootstrapped.ts"),
-  },
-  {
-    name: "smoke-deployment",
-    summary: "Call GET /health on the Worker a deploy just published, for its version",
-    usage: usages["smoke-deployment"],
-    load: () => import("../ops/smoke-deployment.ts"),
   },
   {
     name: "serve-memory",

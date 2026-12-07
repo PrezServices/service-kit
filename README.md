@@ -6,10 +6,15 @@ It has two parts:
 
 - Modules a service imports: the ports and adapters for D1, Postgres and memory, the event outbox
   and inbox, the queue consumers, the route and schema builders, and the logger.
-- The `service-kit` command, which runs the gates and the operator tools that go with those
-  modules: the layering check, the contract and fixture checks, the schema drift check, the
-  migration check, the smoke of the built Worker, and the commands that set a service up and rotate
-  its keys.
+- The `service-kit` command, which runs the gates that go with those modules on the service's own
+  source: the layering check, the contract and fixture checks, the schema drift check, the
+  migration check, the smoke of the built Worker, and the tool for its API keys.
+
+Every command works on the service it runs in: its files, its git history and its Worker built
+locally. None reads another repository, another service's checkout, a registry of services or
+another service's endpoint, and none writes to any of them. The kit does not set up or deploy a
+service and does not call the Cloudflare API. `admin` runs `wrangler d1 execute` on the local
+database, and on the service's own remote database when it is passed `--remote`.
 
 The package ships built JavaScript and type declarations. It is ESM only.
 
@@ -32,7 +37,7 @@ The peer dependencies are pinned to the exact versions the kit is tested with. I
 | `drizzle-orm` | 0.45.4  | everything                                                                      |
 | `drizzle-kit` | 0.31.11 | `db-drift` (optional)                                                           |
 | `vite`        | 8.3.8   | `serve-memory` and the build that `smoke` runs (optional)                       |
-| `wrangler`    | 4.168.0 | `smoke`, `bootstrap`, `migrate`, `check-queues`, `admin`, `rotate-contract-key` (optional) |
+| `wrangler`    | 4.168.0 | `smoke` and `admin` (optional)                                                  |
 
 ## The `service-kit` command
 
@@ -50,23 +55,14 @@ options of one command, without running it, and works outside a service.
 | ---------------------- | ------------------------------------------------------------------------------------ |
 | `boundaries`           | Fails on an import the layering rules forbid, in `src` and `contract`.               |
 | `contract`             | `generate` or `check` the files of `contract/` that are built from `kit.config.ts`.  |
-| `contracts`            | `check` or `live`: holds the events the service reads and serves to the registry.    |
 | `check-fixtures`       | Fails unless each event fixture matches the published schema of its type and version.|
-| `check-queues`         | Fails unless the queue of each subscriber exists in the Cloudflare account.          |
-| `bindings`             | `check` or `generate` the producer bindings and `subscriptions.json` from the registry. |
 | `db-drift`             | Fails when the Drizzle schemas and `migrations/d1` or `migrations/pg` disagree.      |
 | `migration-gate`       | Fails on a migration file that git history holds and that has changed.               |
 | `portable-sql`         | Fails on SQL that SQLite has and Postgres does not.                                  |
 | `schema-parity`        | Fails when a `schema.pg.ts` is not the mirror of the `schema.ts` beside it.          |
-| `secrets-check`        | Fails when the secrets the Worker reads, `secrets.json`, `wrangler.jsonc` and the README disagree. |
 | `smoke`                | Runs the Worker built by `make build` with `wrangler dev` and calls every route of the API table. |
 | `mutation`             | Runs StrykerJS on the domain files this branch changed.                              |
-| `bootstrap`            | Creates the D1 database, queues, ids and generated secrets a service needs, once.    |
-| `migrate`              | Applies `migrations/d1` to the D1 database, locally or with `--remote`.              |
 | `admin`                | `keys create`, `revoke` or `list`: the operator's tool for API keys.                 |
-| `rotate-contract-key`  | Writes a new `CONTRACT_READ_KEY` to every registered service and its repository.     |
-| `refuse-unbootstrapped`| Fails when `wrangler.jsonc` still holds the template's placeholder ids.              |
-| `smoke-deployment`     | Calls `GET /health` on the Worker a deploy just published, for its version.          |
 | `serve-memory`         | Serves the app over the memory adapters on a real socket, to drive it with `curl`.   |
 
 The table is in `src/cli/commands.ts` of this repository, and `--help` prints it.
@@ -85,9 +81,9 @@ The package has no root export. Each module has its own path, and a path that is
 | `.../core/workers/<name>`                | The Worker entry points: queue consumers, the feed and snapshot readers, the rate limiter. |
 | `.../core/zod/<name>`                    | The route, schema, contract and OpenAPI builders.                    |
 | `.../core/log/<name>`                    | The structured logger.                                               |
-| `.../lib/kit-config`                     | `KitConfig`, `RegistryConfig` and `loadKitConfig`.                   |
-| `.../lib/<name>`                         | The other library modules a service's own tests and tools use: `binding-drift`, `boundary-rules`, `bootstrap-steps`, `cruise`, `permission-denied`, `published-contract`, `secrets-manifest`, `smoke-check`, `worker-ids`, `workers-paid-required` and `wrangler-port`. |
-| `.../gates/check-fixtures`, `.../gates/contract`, `.../gates/contracts`, `.../ops/bindings` | The gates and the command that a service's own scripts import. Every other gate runs through `service-kit`. |
+| `.../lib/kit-config`                     | `KitConfig` and `loadKitConfig`.                                     |
+| `.../lib/<name>`                         | The other library modules a service's own tests and tools use: `boundary-rules`, `cruise`, `published-contract` and `smoke-check`. |
+| `.../gates/check-fixtures`, `.../gates/contract` | The gates that a service's own scripts import. Every other gate runs through `service-kit`. |
 | `.../lint/no-strict-event-readers.grit`  | A Biome plugin: no `z.strictObject` or `.strict()` in the schemas that read an event. |
 
 Types come with each path. A module of the kit that a service extends, such as `core/ports`, is
@@ -111,7 +107,6 @@ export const kitConfig = {
   api: { /* the route table, the error table and the OpenAPI info */ },
   events: { /* title, schemas, versions, older, publishedFolder */ },
   smoke: { /* secrets, scenario, answers */ },
-  registry: { repository: "your-org/registry", owner: "your-org" },
 } satisfies KitConfig;
 ```
 
@@ -120,8 +115,6 @@ export const kitConfig = {
 | `api`                 | The route table that the app, the client and the OpenAPI file read. It must have `health` and `contract` routes. |
 | `events`              | The title and schemas of the events the service publishes, every served version of each, how to derive an older version from the newest, and the folder `contract` writes the published files to. |
 | `smoke`               | The secrets written to the built Worker's `.dev.vars`, the scenario that checks the service's own routes, and the answers a route gives to the smoke's empty call when they differ from the default. |
-| `registry.repository` | The GitHub repository that holds the registry's `services.json`, as `owner/name`.       |
-| `registry.owner`      | The GitHub owner of the services' repositories. `rotate-contract-key` writes each service's secret to `owner/<service>`. |
 
 ### What the smoke expects of each route
 
@@ -158,9 +151,6 @@ The config load refuses an answer that cannot hold: a name that is not a route o
 a status that is not an integer from 100 to 599, and an `internal` answer for a route that is not
 internal, because the smoke calls only an internal route as an internal caller. The message names
 the route.
-
-`registry` has no default. A `kit.config.ts` without it, or with a value that is not a GitHub name,
-makes every command that loads the config fail with a message that says which field is wrong.
 
 ## What the package ships and what a service keeps
 

@@ -342,7 +342,6 @@ const service = async (
 api: {},
 events: { schemas: {}, publishedFolder: ${JSON.stringify(folder)} },
 smoke: {},
-registry: { repository: "acme/registry", owner: "acme" },
 };
 `,
   );

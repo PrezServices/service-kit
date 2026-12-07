@@ -13,9 +13,8 @@ interface Write {
  * What the published files need, given the versions the service has now and the files it has on
  * disk. `refused` holds what no regeneration may paper over: a change to a published version that
  * its readers cannot take, and a published file for a version the service no longer serves, which
- * is deleted together with the version. Whether a version may be removed at all is the publisher
- * gate's call, which reads who still reads it. `writes` holds the files
- * that are missing or differ in a way readers cannot notice, which `make contract` writes.
+ * is deleted together with the version. `writes` holds the files that are missing or differ in a
+ * way readers cannot notice, which `make contract` writes.
  */
 export interface PublishedPlan {
   readonly refused: readonly string[];
