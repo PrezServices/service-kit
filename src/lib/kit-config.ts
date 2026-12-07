@@ -38,7 +38,8 @@ interface SmokeConfig {
   /**
    * The status a route answers to the smoke's empty call, by route name and entry. A route or an
    * entry not named keeps the kit's default: 200, or 401 for a route that asks for a key, a
-   * signature or the contract key, and 404 for an internal route called as a public caller.
+   * signature or, for the contract route, an `ownKey`, and 404 for an internal route called as a
+   * public caller.
    */
   readonly answers?: SmokeAnswers;
 }

@@ -221,6 +221,34 @@ describe("service-kit secrets-check", () => {
     expect(check(["--root", example]).stdout).toBe("secrets-check: ok\n");
   });
 
+  it("passes for a keyless service, which names no CONTRACT_READ_KEY in its code, secrets.json, wrangler.jsonc or README", () => {
+    const root = fixture({
+      "secrets.json": () =>
+        `${JSON.stringify({
+          secrets: [
+            {
+              name: "EXAMPLE_WEBHOOK_SECRET",
+              usedBy: "POST /webhooks/example",
+              required: true,
+              source: "generated",
+            },
+          ],
+        })}\n`,
+      "wrangler.jsonc": (text) =>
+        text.replace(
+          '["EXAMPLE_WEBHOOK_SECRET", "CONTRACT_READ_KEY"]',
+          '["EXAMPLE_WEBHOOK_SECRET"]',
+        ),
+      [config]: (text) => text.replace("  CONTRACT_READ_KEY: z.string().optional(),\n", ""),
+      "README.md": readme("None."),
+    });
+    expect(check(["--root", root])).toEqual({
+      status: 0,
+      stdout: "secrets-check: ok\n",
+      stderr: "",
+    });
+  });
+
   it("refuses a README that leaves out CONTRACT_READ_KEY, naming it", () => {
     const root = fixture({ "README.md": readme("None.") });
     const { stderr } = refused(root);

@@ -27,7 +27,8 @@ export interface Route<Code extends string = string> {
   /**
    * Set on a route that asks for a key of its own in place of an API key, so `auth` is false.
    * `scheme` names that key among the OpenAPI security schemes. `message` is what the route answers
-   * 401, which the OpenAPI file gives in place of the API key's.
+   * 401, which the OpenAPI file gives in place of the API key's. A `contract` route that leaves it
+   * out, with `auth` false, is public: it asks for no key at all.
    */
   readonly ownKey?: { readonly scheme: "contractReadKey"; readonly message: string };
   /**

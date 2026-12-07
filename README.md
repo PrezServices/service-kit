@@ -134,12 +134,20 @@ export const kitConfig = {
 `smoke` calls every route of the table with an empty call and checks the status it answers. With no
 `smoke.answers`, it expects:
 
-| Caller   | Route                                                                | Status |
-| -------- | -------------------------------------------------------------------- | ------ |
-| public   | an internal route                                                    | 404    |
-| public   | a route with `auth`, a `signature`, or the `contract` route          | 401    |
-| public   | any other route                                                      | 200    |
-| internal | an internal route                                                    | 200    |
+| Caller   | Route                                                                       | Status |
+| -------- | --------------------------------------------------------------------------- | ------ |
+| public   | an internal route                                                           | 404    |
+| public   | a route with `auth`, a `signature`, or the `contract` route with an `ownKey` | 401    |
+| public   | any other route, including a `contract` route with no `ownKey`              | 200    |
+| internal | an internal route                                                           | 200    |
+
+The `contract` route says whether `GET /contract` asks for a key. With `ownKey` set, a public caller
+needs the contract read key. The smoke takes it from the `CONTRACT_READ_KEY` line of
+`.dev.vars.example`, writes it to the built Worker's `.dev.vars`, and checks that the contract opens
+with it, is refused without it and with a wrong one, and opens for an internal caller. With `ownKey`
+left out and `auth` false, the contract is public. The smoke then reads it with no key through the
+public entry and expects 200 and a valid body. It reads no `.dev.vars.example` and sets no
+`CONTRACT_READ_KEY` on the built Worker, and the OpenAPI file names no `contractReadKey` scheme.
 
 A route that answers something else to an empty call, such as a public route that checks its body
 before it does anything, states the status in `smoke.answers`, by route name and caller:

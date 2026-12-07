@@ -46,17 +46,17 @@ export const run = async (argv: readonly string[], root: string): Promise<number
   const { api, smoke } = await loadKitConfig(root);
   const table: Readonly<Record<string, Route>> = api.routes;
 
-  const contractRefusal = api.routes.contract.ownKey?.message;
-  if (contractRefusal === undefined) {
-    throw new Error("The contract route must set ownKey, the key GET /contract asks for.");
-  }
+  /** Set when `GET /contract` asks for a key. A contract route that sets none is public. */
+  const { ownKey } = api.routes.contract;
 
-  /** What a public caller without the contract read key is told. */
-  const refusedContract = { error: { code: "unauthorized", message: contractRefusal } };
+  /** What a public caller without the contract read key is told, when the contract route asks for one. */
+  const refusedContract =
+    ownKey === undefined ? undefined : { error: { code: "unauthorized", message: ownKey.message } };
 
   /**
    * The contract read key of `.dev.vars.example`, the one a person copies to `.dev.vars`, so the smoke
-   * proves that the key the README hands out opens `GET /contract` on the built worker.
+   * proves that the key the README hands out opens `GET /contract` on the built worker. Only a
+   * service whose contract route sets `ownKey` has one.
    */
   const devContractKey = async (): Promise<string> => {
     const example = await readFile(join(root, ".dev.vars.example"), "utf8");
@@ -69,13 +69,13 @@ export const run = async (argv: readonly string[], root: string): Promise<number
 
   /**
    * What the empty call to a route answers through `entry`: what the service states in
-   * `smoke.answers`, else the kit's default. By default `GET /contract` has no API key and a rule of
-   * its own that refuses a public caller.
+   * `smoke.answers`, else the kit's default. By default `GET /contract` has no API key and, when its
+   * route sets `ownKey`, a rule of its own that refuses a public caller.
    */
   const expectedAnswer = (entry: Entry, name: string, route: Route): number =>
     expectedStatus(entry, { name, route, contract: route === api.routes.contract }, smoke.answers);
 
-  const contractKey = await devContractKey();
+  const contractKey = ownKey === undefined ? undefined : await devContractKey();
   const state = await mkdtemp(join(tmpdir(), "service-smoke-"));
   const verdicts: Verdict[] = [];
   try {
@@ -91,7 +91,10 @@ export const run = async (argv: readonly string[], root: string): Promise<number
       front: "tests/smoke/wrangler.jsonc",
       readyPath: "/public/health",
       persistTo: state,
-      secrets: { ...smoke.secrets, CONTRACT_READ_KEY: contractKey },
+      secrets: {
+        ...smoke.secrets,
+        ...(contractKey === undefined ? {} : { CONTRACT_READ_KEY: contractKey }),
+      },
     });
     const call = (
       entry: Entry,
@@ -184,13 +187,20 @@ export const run = async (argv: readonly string[], root: string): Promise<number
             : (body) => isDeepStrictEqual(body, refusedContract),
         );
       };
+      /** A keyless contract is read with no key. A keyed one is read with its key, and refused with a wrong one. */
+      const publicContractVerdicts = async (): Promise<Verdict[]> =>
+        contractKey === undefined
+          ? [await contractCall("public", "as a public caller with no key", 200)]
+          : [
+              await contractCall("public", "as a public caller with the contract read key", 200, {
+                authorization: `Bearer ${contractKey}`,
+              }),
+              await contractCall("public", "as a public caller with a wrong key", 401, {
+                authorization: `Bearer ${contractKey}-no`,
+              }),
+            ];
       verdicts.push(
-        await contractCall("public", "as a public caller with the contract read key", 200, {
-          authorization: `Bearer ${contractKey}`,
-        }),
-        await contractCall("public", "as a public caller with a wrong key", 401, {
-          authorization: `Bearer ${contractKey}-no`,
-        }),
+        ...(await publicContractVerdicts()),
         await contractCall("internal", "as an internal caller with no key", 200),
         ...(await smoke.scenario({ call })),
       );
