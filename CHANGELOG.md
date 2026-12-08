@@ -13,7 +13,8 @@
 ### Upgrading a service
 
 Raise `@prez.services/service-kit` to 0.15.2. Nothing else changes. A keyless contract route whose 200
-schema is the whole contract body is checked as strictly as before by its internal read.
+schema is the whole contract body is checked as strictly as before by its internal read. A keyless
+contract route that declares no 200 schema now fails the smoke: declare the body it answers.
 
 ## 0.15.1
 
