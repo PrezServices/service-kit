@@ -96,7 +96,7 @@ The package has no root export. Each module has its own path, and a path that is
 
 Before 0.15.0 the modules sat in one flat `core/` and in the folders `d1`, `memory`, `postgres`,
 `workers`, `zod` and `log`. A service that moved from an older version runs
-`pnpm exec service-kit rewrite-core-imports` once, and the CHANGELOG lists each old path and its new
+`pnpm exec service-kit rewrite-core-imports` once, and the [CHANGELOG](https://github.com/PrezServices/service-kit/blob/main/CHANGELOG.md) lists each old path and its new
 one.
 
 Types come with each path. A module of the kit that a service extends, such as `core/shared/ports`, is
@@ -205,6 +205,9 @@ No module of the package works out a root from where it is installed. The comman
 once and hands it to each gate.
 
 ## Upgrade
+
+What each release adds, changes and fixes is in the [CHANGELOG](https://github.com/PrezServices/service-kit/blob/main/CHANGELOG.md), which is kept in the
+repository and not shipped in the package.
 
 1. Change the version of `@prez.services/service-kit` and of each peer in `package.json` to the ones
    in the new release, and run `pnpm install`.
