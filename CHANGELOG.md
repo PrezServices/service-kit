@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.2
+
+### Fixed
+
+- `service-kit smoke` checks the public answer of a contract route that sets no `ownKey` with the
+  schema that route declares for 200, not against the whole contract. A service that shows the public
+  a smaller body, such as its name, version and reads, passed every other gate and failed the smoke
+  with `answered a body the contract refuses`. The internal caller, and a public caller with the key
+  on a keyed route, still read the whole contract and must match `contract/generated/contract.json`.
+
+### Upgrading a service
+
+Raise `@prez.services/service-kit` to 0.15.2. Nothing else changes. A keyless contract route whose 200
+schema is the whole contract body is checked as strictly as before by its internal read. A keyless
+contract route that declares no 200 schema now fails the smoke: declare the body it answers.
+
 ## 0.15.1
 
 A service's `GET /contract` may be public. Until now the kit made the contract read key mandatory: the
