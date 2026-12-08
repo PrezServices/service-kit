@@ -5,7 +5,8 @@ The kit a Cloudflare Worker service is built on, as an npm package.
 It has two parts:
 
 - Modules a service imports: the ports and adapters for D1, Postgres and memory, the event outbox
-  and inbox, the queue consumers, the route and schema builders, and the logger.
+  and inbox, the effects a subscriber owes to something outside its database, the queue consumers,
+  the route and schema builders, and the logger.
 - The `service-kit` command, which runs the gates and the operator tools that go with those
   modules: the layering check, the contract and fixture checks, the schema drift check, the
   migration check, the smoke of the built Worker, and the commands that set a service up and check
@@ -80,7 +81,7 @@ The package has no root export. Each module has its own path, and a path that is
 
 | Path                                     | What is there                                                        |
 | ---------------------------------------- | -------------------------------------------------------------------- |
-| `@prez.services/service-kit/core/events/<name>` | The event modules: `outbox`, `relay`, `delivery`, `event-versions`, `queue-names`, `backoff`, `inbox`, `projection`, `rebuild`, `backfill`, `snapshot` and `dead-letters`. |
+| `@prez.services/service-kit/core/events/<name>` | The event modules: `outbox`, `relay`, `delivery`, `event-versions`, `queue-names`, `backoff`, `inbox`, `projection`, `rebuild`, `backfill`, `snapshot`, `dead-letters`, `effects` and `effect-relay`. |
 | `.../core/http/<name>`                   | The request modules: `serve`, `handle`, `principal`, `api-keys`, `rate-limit`, `paging`, `contract-access` and `webhooks`. |
 | `.../core/jobs/<name>`                   | The job modules: `job`, `scheduled`, `prune` and `clock`.            |
 | `.../core/shared/<name>`                 | The modules the rest build on: `ports`, `unit-of-work`, `result`, `failure`, `ids` and `same-text`, and the structured logger, `shared/log/log`. |
@@ -88,7 +89,7 @@ The package has no root export. Each module has its own path, and a path that is
 | `.../core/adapters/d1/<name>`            | The D1 adapters and the Drizzle schemas of the kit's own tables (`adapters/d1/schema`, `adapters/d1/schema.pg`). |
 | `.../core/adapters/memory/<name>`        | The memory adapters.                                                 |
 | `.../core/adapters/postgres/<name>`      | The Postgres adapters.                                               |
-| `.../core/adapters/workers/<name>`       | The Worker entry points: queue consumers, the feed and snapshot readers, the rate limiter. |
+| `.../core/adapters/workers/<name>`       | The Worker entry points: queue consumers, the feed and snapshot readers, the rate limiter, and the effect sender (`effect-sender`). |
 | `.../lib/kit-config`                     | `KitConfig` and `loadKitConfig`.                                     |
 | `.../lib/<name>`                         | The other library modules a service's own tests and tools use: `boundary-rules`, `bootstrap-steps`, `cruise`, `permission-denied`, `published-contract`, `secrets-manifest`, `smoke-check`, `worker-ids` (`readWorkerConfig`), `workers-paid-required` and `wrangler-port`. |
 | `.../gates/check-fixtures`, `.../gates/contract` | The gates that a service's own scripts import. Every other gate runs through `service-kit`. |
@@ -175,6 +176,30 @@ The config load refuses an answer that cannot hold: a name that is not a route o
 a status that is not an integer from 100 to 599, and an `internal` answer for a route that is not
 internal, because the smoke calls only an internal route as an internal caller. The message names
 the route.
+
+## Effects of a subscriber
+
+An effect is something a subscriber does outside its own database when it takes an event, such as
+sending an email or calling another service. It happens once on the target side and survives the
+target being down, and the kit keeps it in a table, `effects`, beside the inbox:
+
+- `createHandle` takes an `effects` callback that makes a draft (`effect`, `target` and a JSON
+  `body`) for each effect an event asks for. The inbox stores the drafts as `pending` rows in the
+  step that claims the event, so an event that was applied has its effects and an event that is
+  delivered again has no second row. A rebuild wipes the projections and never `effects`, so
+  replaying events sends nothing again.
+- The effect relay, `createEffectRelay` with `createEffectRelayJob`, runs every minute from the
+  cron trigger `* * * * *`. It sends each due row through `createHttpEffectSender`, a POST of the
+  body with the key `<source>:<eventId>:<effect>` as `Idempotency-Key`, to a URL or a service
+  binding. The same key goes out on every send of a row, so the target must act once for each key.
+- A 2xx marks the row `sent`. Any other answer, a timeout or a target that is down holds the row
+  back, 30 seconds after the first failure and twice as long after each next one up to an hour, and
+  the 30th failure marks it `dead`. A target that is down does not delay another, and the relay
+  sends at most 10 effects of a target and 50 in all in a run.
+- `service-kit admin redrive-effects [--effect <name>] [--since <date>]` sets the dead effects back
+  to pending, so the relay sends them again with the key they had.
+
+The rules are the TLA+ model `formal/ConsumerEffects.tla`, which `make formal` checks.
 
 ## What the package ships and what a service keeps
 

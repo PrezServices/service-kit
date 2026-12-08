@@ -1,5 +1,76 @@
 # Changelog
 
+## 0.16.0
+
+A subscriber can owe an effect outside its own database, such as an email or a call to another
+service, and have it happen once on the target side and survive the target being down. Nothing
+changes for a subscriber that asks for none, except that its database gains one table.
+
+### Added
+
+- The `effects` table, in `adapters/d1/schema` and `adapters/d1/schema.pg`: one row for each
+  `(source, event_id, effect)`, with its target, its JSON body, a status of `pending`, `sent` or
+  `dead`, its attempts, when it is next due and when it was made.
+- `Inbox.apply` takes the effects of an event as a third argument, and `createHandle` takes an
+  `effects` callback that makes them from the event. The effect rows are stored in the same step as
+  the claim of the event and only for the delivery that claims it. An event delivered again has no
+  second row, and a rebuild never touches the table, so a replay sends nothing again. A callback that
+  throws, or a body with no JSON form, makes the event `poison`.
+- `core/events/effects`, the types and constants of the feature: the draft, the key, the sender and
+  the store ports, and `effectAttempts` (30), `effectRelayLimit` (50), `effectsPerTarget` (10) and
+  `effectSendTimeoutMs` (10 seconds).
+- `core/events/effect-relay`: `createEffectRelay`, `createEffectRelayJob` and `effectRelayCron`. A run
+  sends the effects that are due, the targets at once and each target's effects in order, and stops
+  a target at the first failed send. A target that is down never delays another. A 2xx marks a row
+  `sent`; any other answer holds it back for 30 seconds, doubling to an hour, and the 30th failure
+  marks it `dead`. A row it cannot read is logged and left as it is. It logs the key and the target
+  name, never the body.
+- `core/adapters/workers/effect-sender`: `createHttpEffectSender` POSTs the body as JSON to a URL, or
+  to a service binding, with the key `<source>:<eventId>:<effect>` as `Idempotency-Key`, the same on
+  every send of an effect. `createMemoryEffectTarget` is a target that acts once for each key, for a
+  service's own tests.
+- `createD1EffectStore` and `createMemoryEffects`, the store behind the relay on D1 and in memory.
+- `service-kit admin redrive-effects [--effect <name>] [--since <date>]`: sets the dead effects back to
+  pending with no attempts, due now, so the relay sends them again with the key they had. `--effect`
+  limits it to one effect name and `--since` to the effects created at that ISO date or UTC time or
+  later. It prints how many it set back, and a `--since` that is not a date exits 2 with the usage.
+- `formal/ConsumerEffects.tla`, the model of these rules, which `make formal` checks, and tests that
+  replay its runs on the memory and D1 adapters.
+
+### Upgrading a service
+
+Raise `@prez.services/service-kit` to 0.16.0. A service that asks for no effects needs only the
+migration in step 1.
+
+1. Run `pnpm exec service-kit db-drift`. It fails on the new `effects` table and prints the migration
+   Drizzle would write. Generate it with the service's own `drizzle-kit` scripts, for D1 and for
+   Postgres if the service has one, commit it, and apply it with `service-kit migrate`.
+
+To use effects:
+
+2. Pass `effects` to `createHandle`. It receives the event and answers a list of drafts, and it must
+   answer the same for the same event, because it runs for every delivery.
+
+   ```ts
+   effects: (event) => [{ effect: "welcome", target: "mail", body: { userId: event.subject.id } }],
+   ```
+
+3. Build the sender with a name for each target and where it goes, and the relay with the store and
+   the sender, and add `createEffectRelayJob(relay)` to the service's jobs:
+
+   ```ts
+   const sender = createHttpEffectSender({
+     mail: { url: "https://mail.example/send", binding: env.MAIL },
+   });
+   const relay = createEffectRelay({ effects: createD1EffectStore(db), sender, clock });
+   ```
+
+4. List `* * * * *` in `triggers.crons` of `wrangler.jsonc`, which the relay job runs on.
+5. Make each target act once for each `Idempotency-Key` it is sent. The relay sends an effect again
+   after an answer it did not get, and the key is what tells the target it has seen it.
+6. After a target has been down long enough for effects to go `dead`, run
+   `pnpm exec service-kit admin redrive-effects --remote` once it is back.
+
 ## 0.15.2
 
 ### Fixed

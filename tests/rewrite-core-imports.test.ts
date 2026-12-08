@@ -18,13 +18,33 @@ const filesUnder = (folder: string): string[] =>
       : [entry.name],
   );
 
+/** Modules written after 0.15.0. They have no old path, so the map of moves does not name them. */
+const writtenSince = [
+  "adapters/d1/effects",
+  "adapters/memory/effects",
+  "adapters/workers/effect-sender",
+  "events/effect-relay",
+  "events/effects",
+  "schemas/effect-row",
+];
+
 describe("the map of moves", () => {
   const modules = filesUnder(join(repo, "src", "core"))
     .map((file) => file.replace(/\.ts$/u, ""))
     .toSorted(byName);
 
-  it("names every module of src/core as the new path of one old path", () => {
-    expect(Object.values(coreModuleMoves).toSorted(byName)).toEqual(modules);
+  it("names every module of src/core that 0.15.0 moved as the new path of one old path", () => {
+    expect(Object.values(coreModuleMoves).toSorted(byName)).toEqual(
+      modules.filter((module) => !writtenSince.includes(module)),
+    );
+  });
+
+  it("lists as written since 0.15.0 only modules of src/core that the map does not name", () => {
+    const named = new Set(Object.values(coreModuleMoves));
+    for (const module of writtenSince) {
+      expect(modules, `${module} is no module of src/core`).toContain(module);
+      expect(named.has(module), `${module} is also a new path of the map`).toBe(false);
+    }
   });
 
   it.each(moves)("%s is no module of src/core any more, and %s is", (from, to) => {

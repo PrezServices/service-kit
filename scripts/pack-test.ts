@@ -226,7 +226,20 @@ console.log(moves.length + " moved modules import at their new path, and at no o
   writeFileSync(
     join(consumer, "consumer.ts"),
     `${namespaces.join("\n")}
+import { createD1EffectStore } from "${name}/core/adapters/d1/effects";
+import { type D1Binding, openDatabase } from "${name}/core/adapters/d1/database";
+import { createD1Inbox } from "${name}/core/adapters/d1/inbox";
+import { createHttpEffectSender } from "${name}/core/adapters/workers/effect-sender";
+import {
+  createEffectRelay,
+  createEffectRelayJob,
+  effectRelayCron,
+} from "${name}/core/events/effect-relay";
+import type { EffectDraft } from "${name}/core/events/effects";
+import { createHandle } from "${name}/core/http/handle";
+import { systemClock } from "${name}/core/jobs/clock";
 import { fail, ok, type Result } from "${name}/core/shared/result";
+import { createIds, systemRandomBytes } from "${name}/core/shared/ids";
 
 export type Seen = [${typed.map((_, index) => `typeof m${String(index)}`).join(", ")}];
 
@@ -235,6 +248,43 @@ const bad: Result<number, string> = fail("no");
 // @ts-expect-error a number is not the error of a Result<number, string>
 const wrong: Result<number, string> = fail(1);
 export const results = [good, bad, wrong];
+
+// A subscriber with effects: the draft it makes for an event, the relay that sends the rows, and the
+// service binding the relay sends them through, which has the shape of a Worker's Fetcher.
+declare const d1: D1Binding;
+declare const mail: {
+  fetch(input: string | URL | Request, init?: RequestInit): Promise<Response>;
+};
+
+const database = openDatabase(d1);
+export const handle = createHandle({
+  inbox: createD1Inbox(database),
+  projections: [],
+  reads: [{ type: "user.created", version: 1 }],
+  clock: systemClock,
+  ids: createIds(systemClock, systemRandomBytes),
+  effects: (event): readonly EffectDraft[] => [
+    { effect: "welcome", target: "mail", body: { eventId: event.id } },
+  ],
+});
+export const relayJob = createEffectRelayJob(
+  createEffectRelay({
+    effects: createD1EffectStore(database),
+    sender: createHttpEffectSender({ mail: { url: "https://mail.internal/welcome", binding: mail } }),
+    clock: systemClock,
+  }),
+);
+export const relayCron: string = effectRelayCron;
+
+createHandle({
+  inbox: createD1Inbox(database),
+  projections: [],
+  reads: [],
+  clock: systemClock,
+  ids: createIds(systemClock, systemRandomBytes),
+  // @ts-expect-error a draft names the target it goes to
+  effects: () => [{ effect: "welcome", body: {} }],
+});
 `,
   );
   const checked = run(
