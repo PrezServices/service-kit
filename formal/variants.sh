@@ -119,6 +119,17 @@ variant Rebuild CopyEqualsLive Feed replica '' '' \
 variant Rebuild NothingPrunedUnsent Prune any '' '' \
   'a prune job that deletes old rows whatever their deliveries'
 
+variant ConsumerEffects TargetActsOnce Key attempt '' '' \
+  'an idempotency key that holds the attempt, so a retry after a lost answer is a new key'
+variant ConsumerEffects NeverSentAfterSent Wipe effects '' '' \
+  'a rebuild that wipes the effect rows with the inbox rows, so the replay writes them again'
+variant ConsumerEffects NeverSentAfterSent Guard blind '' '' \
+  'a failure recorded on a row another run marked sent, which sets it back to pending'
+variant ConsumerEffects ClaimHasEffect Replay none '' '' \
+  'a replay that writes no effect, so an event it applies first never gets one'
+variant ConsumerEffects ClaimHasEffect Batch split '' '' \
+  'the effect row written in a step after the claim, outside its batch'
+
 rm -f ./*_TTrace_*
 
 if [ "$failures" -gt 0 ]; then
