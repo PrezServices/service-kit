@@ -23,6 +23,7 @@ import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
 import { apiKeysSuite } from "../ports/api-keys.suite.ts";
 import { deadLettersSuite } from "../ports/dead-letters.suite.ts";
 import { deliverySuite } from "../ports/delivery.suite.ts";
+import { effectFlowSuite } from "../ports/effect-flow.suite.ts";
 import { effectsSuite } from "../ports/effects.suite.ts";
 import { eventFeedSuite } from "../ports/event-feed.suite.ts";
 import { feedWindowSuite } from "../ports/feed-window.suite.ts";
@@ -175,14 +176,22 @@ export const d1PortSuites = (name: string, { database, probeOrder }: D1SuiteOpti
     });
   });
 
-  effectsSuite(name, () => ({
+  const effectsHarness = () => ({
     inbox: createD1Inbox(database),
     store: createD1EffectStore(database),
     rows: () => database.select().from(effects).all(),
-    plant: async (row) => {
+    plant: async (row: typeof effects.$inferInsert) => {
       await database.insert(effects).values(row);
     },
-  }));
+    projected: async () =>
+      z
+        .array(z.object({ id: z.string() }))
+        .parse(await database.all(sql`select id from probe order by ${probeOrder}`))
+        .map((stored) => stored.id),
+  });
+
+  effectsSuite(name, effectsHarness);
+  effectFlowSuite(name, effectsHarness);
 
   deadLettersSuite(name, () => ({
     deadLetters: createD1DeadLetters(database),
