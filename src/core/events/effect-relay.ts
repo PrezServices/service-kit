@@ -56,7 +56,8 @@ const perTarget = (pending: readonly PendingEffect[]): readonly (readonly Pendin
  * `effectsPerTarget` for each target, the earliest first. It runs the targets at once, so a target
  * that is down, or slow, never holds up another. Within a target it sends in that order, and
  * stops at the first send that fails, because the effects behind it would meet the same target:
- * they stay untouched and are due at the next run.
+ * they stay untouched and are due at the next run. The order holds within a run only: an effect
+ * held back after a failure is due later than the effects queued behind it, which may go first.
  *
  * An effect the target took is marked sent. One it did not is held back with a longer wait each
  * time, and is marked dead when the failure is the `effectAttempts`th. A sender that throws is a

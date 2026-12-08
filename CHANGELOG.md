@@ -21,8 +21,9 @@ changes for a subscriber that asks for none, except that its database gains one 
   `effectSendTimeoutMs` (10 seconds).
 - `core/events/effect-relay`: `createEffectRelay`, `createEffectRelayJob` and `effectRelayCron`. A run
   sends the effects that are due, the targets at once and each target's effects in order, and stops
-  a target at the first failed send. A target that is down never delays another. A 2xx marks a row
-  `sent`; any other answer holds it back for 30 seconds, doubling to an hour, and the 30th failure
+  a target at the first failed send. The order holds within a run only: an effect held back after a
+  failure may be sent after effects queued behind it. A target that is down never delays another.
+  A 2xx marks a row `sent`; any other answer holds it back for 30 seconds, doubling to an hour, and the 30th failure
   marks it `dead`. A row it cannot read is logged and left as it is. It logs the key and the target
   name, never the body.
 - `core/adapters/workers/effect-sender`: `createHttpEffectSender` POSTs the body as JSON to a URL, or
