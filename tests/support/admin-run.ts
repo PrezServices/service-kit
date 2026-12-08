@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -36,8 +36,12 @@ export interface AdminRig {
   dispose(): void;
 }
 
-/** The kit tables of the fixture service, as its generated migration makes them. */
-const migration = (name: string): string => readFileSync(join(migrations, name), "utf8");
+/** The kit tables of the fixture service, as its generated migrations make them, in the order wrangler applies them. */
+const migrationSql = (): string[] =>
+  readdirSync(migrations)
+    .filter((name) => name.endsWith(".sql"))
+    .toSorted()
+    .map((name) => readFileSync(join(migrations, name), "utf8"));
 
 export const adminRig = (): AdminRig => {
   const folder = mkdtempSync(join(tmpdir(), "admin-test-"));
@@ -47,7 +51,9 @@ export const adminRig = (): AdminRig => {
   writeFileSync(log, "");
   writeStubConfig(folder);
   const setup = new DatabaseSync(database);
-  setup.exec(migration("0000_fixture.sql"));
+  for (const text of migrationSql()) {
+    setup.exec(text);
+  }
   setup.close();
 
   const configure = ({ failOn, answer }: StubOptions): string => {

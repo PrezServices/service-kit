@@ -1,10 +1,11 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { effectBodyText } from "../../events/effects.ts";
 import type { RebuildInbox } from "../../events/inbox.ts";
 import type { ProjectionWrite } from "../../events/projection.ts";
 import type { Database } from "./database.ts";
-import { inbox } from "./schema.ts";
+import { effects, inbox } from "./schema.ts";
 
 /**
  * The table a projection write goes to, declared from the write: `id`, `seq` and `deleted`, then
@@ -62,9 +63,14 @@ const storing = (write: ProjectionWrite) => {
  *    `attempt`, so a repeat writes nothing. The guard on `seq` is in the statement itself, in
  *    `ON CONFLICT (id) DO UPDATE ... WHERE excluded.seq > seq`, so two events of one subject that
  *    are handled at once cannot leave the older one in the row;
- * 3. a read of the claim, whose `attempt` says whose it is.
+ * 3. a read of the claim, whose `attempt` says whose it is;
+ * 4. one row of `effects` for each effect the event asks for, stored on the same guard as the
+ *    projection row, `ON CONFLICT DO NOTHING` on the key, so a replay of an event whose claim was
+ *    wiped finds its row and leaves it as it is. Status, attempts and the status literals are
+ *    written in the statement, and the text values are bound.
  *
- * `wipe` is one batch too: the delete of the source's claims and of each table's rows. `load` is
+ * `wipe` is one batch too: the delete of the source's claims and of each table's rows, and no
+ * effect, because an effect is not a copy of the publisher's state. `load` is
  * one statement for each write, with the same upsert, in batches of at most `loadChunk`. Each write
  * is guarded on its own, so a load that stopped between batches is finished by loading again.
  *
@@ -74,9 +80,16 @@ const storing = (write: ProjectionWrite) => {
  */
 export const createD1Inbox = (db: Database): RebuildInbox => {
   return {
-    apply: async (claim, write) => {
+    apply: async (claim, write, drafts = []) => {
       const { target, values, upsert } = storing(write);
       const claimedByThis = sql`exists (select 1 from ${inbox} where ${inbox.source} = ${claim.source} and ${inbox.eventId} = ${claim.eventId} and ${inbox.attempt} = ${claim.attempt})`;
+      const effectRows = drafts.map((draft) =>
+        db
+          .insert(effects)
+          .select(
+            sql`select ${claim.source}, ${claim.eventId}, ${draft.effect}, ${draft.target}, ${effectBodyText(draft.body)}, 'pending', 0, ${claim.claimedAt}, ${claim.claimedAt} where ${claimedByThis} on conflict do nothing`,
+          ),
+      );
       const [, , claims] = await db.batch([
         db
           .insert(inbox)
@@ -89,6 +102,7 @@ export const createD1Inbox = (db: Database): RebuildInbox => {
           .onConflictDoNothing(),
         db.insert(target).select(sql`select ${values} where ${claimedByThis} ${upsert}`),
         db.select({ attempt: inbox.attempt }).from(inbox).where(claimedBy(claim)),
+        ...effectRows,
       ]);
       return claims[0]?.attempt === claim.attempt ? "applied" : "duplicate";
     },

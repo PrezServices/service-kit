@@ -115,6 +115,41 @@ export const inbox = sqliteTable(
 );
 
 /**
+ * The effects a subscriber owes to something outside its own database, one row for each
+ * `(source, event_id, effect)`: the event that asked for it, and a name that tells it from the other
+ * effects of the same event. `handle` inserts the row in the batch that claims the event, gated on
+ * that claim, so an event that was claimed has its effects and an event that was claimed before has
+ * no second row. The rebuild wipe never touches this table: a replayed event finds its row and
+ * leaves it as it is. `body` is the JSON the target is sent, and `target` names where it goes.
+ *
+ * `status` is one of three words. `pending` is an effect not yet done, which the relay sends when
+ * `next_attempt_at` has passed. `sent` is an effect the target answered with a 2xx. `dead` is an
+ * effect that failed `attempts` times and is held until an operator sets it back to `pending`. Any
+ * other value is a row the relay cannot read, which it logs and never sends. `effects_due` holds
+ * only the rows that are neither sent nor dead, so it stays the size of the backlog.
+ */
+export const effects = sqliteTable(
+  "effects",
+  {
+    source: text("source").notNull(),
+    eventId: text("event_id").notNull(),
+    effect: text("effect").notNull(),
+    target: text("target").notNull(),
+    body: text("body").notNull(),
+    status: text("status").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: text("next_attempt_at").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.source, table.eventId, table.effect] }),
+    index("effects_due")
+      .on(table.nextAttemptAt)
+      .where(sql`${table.status} not in ('sent', 'dead')`),
+  ],
+);
+
+/**
  * The events whose message the subscriber's dead letter queue took, which is to say the events the
  * queue gave up delivering after the last retry. A row is how ops see one. The dead letter consumer
  * inserts it `ON CONFLICT DO NOTHING`, so a message the queue delivers twice is recorded once, with

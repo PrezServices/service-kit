@@ -94,6 +94,27 @@ export const inbox = pgTable(
   (table) => [primaryKey({ columns: [table.source, table.eventId] })],
 );
 
+export const effects = pgTable(
+  "effects",
+  {
+    source: text("source").notNull(),
+    eventId: text("event_id").notNull(),
+    effect: text("effect").notNull(),
+    target: text("target").notNull(),
+    body: text("body").notNull(),
+    status: text("status").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: text("next_attempt_at").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.source, table.eventId, table.effect] }),
+    index("effects_due")
+      .on(table.nextAttemptAt)
+      .where(sql`${table.status} not in ('sent', 'dead')`),
+  ],
+);
+
 export const deadLetters = pgTable(
   "dead_letters",
   {

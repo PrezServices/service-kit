@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createMemoryApiKeys } from "../../src/core/adapters/memory/api-keys.ts";
 import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
 import { createMemoryDeadLetters } from "../../src/core/adapters/memory/dead-letters.ts";
+import { createMemoryEffects } from "../../src/core/adapters/memory/effects.ts";
 import { createMemoryInbox } from "../../src/core/adapters/memory/inbox.ts";
 import { createMemoryOutbox } from "../../src/core/adapters/memory/outbox.ts";
 import { createMemoryRateLimit } from "../../src/core/adapters/memory/rate-limit.ts";
@@ -17,6 +18,7 @@ import { apiKeysSuite } from "./api-keys.suite.ts";
 import { clockSuite } from "./clock.suite.ts";
 import { deadLettersSuite } from "./dead-letters.suite.ts";
 import { deliverySuite } from "./delivery.suite.ts";
+import { effectsSuite } from "./effects.suite.ts";
 import { eventFeedSuite } from "./event-feed.suite.ts";
 import { feedWindowSuite } from "./feed-window.suite.ts";
 import { idsSuite } from "./ids.suite.ts";
@@ -97,6 +99,19 @@ inboxSuite("memory", () => {
     inbox,
     rows: () => Promise.resolve(inbox.rows(probeProjection.table)),
     claimed: () => Promise.resolve(inbox.claimed()),
+  };
+});
+
+effectsSuite("memory", () => {
+  const effects = createMemoryEffects();
+  return {
+    inbox: createMemoryInbox([probeProjection], effects),
+    store: effects,
+    rows: () => Promise.resolve(effects.all()),
+    plant: (row) => {
+      effects.plant(row);
+      return Promise.resolve();
+    },
   };
 });
 

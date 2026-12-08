@@ -1,4 +1,6 @@
+import { type EffectDraft, effectBodyText } from "../events/effects.ts";
 import type { Inbox } from "../events/inbox.ts";
+import type { StoredEvent } from "../events/outbox.ts";
 import { type Projection, projectionWrite } from "../events/projection.ts";
 import type { Clock } from "../jobs/clock.ts";
 import { readEnvelope } from "../schemas/stored-event.ts";
@@ -15,7 +17,8 @@ import type { Ids } from "../shared/ids.ts";
  *   subscriber reads. No effect, and no claim.
  * - `retryable`: the store could not take the event now. Nothing was stored, and the same event may
  *   succeed later.
- * - `poison`: the event cannot be applied however often it comes. No effect.
+ * - `poison`: the event cannot be applied however often it comes, which includes an `effects`
+ *   callback that throws or a draft whose body has no JSON form. Nothing was stored.
  */
 export type Outcome =
   | { readonly kind: "applied" }
@@ -44,19 +47,50 @@ export interface HandleDeps {
   readonly reads: readonly ReadVersion[];
   readonly clock: Clock;
   readonly ids: Ids;
+  /**
+   * What the subscriber must do outside its own database for an event it reads, as drafts. It is
+   * called for every delivery of an event, duplicates and replays included, so it must answer the
+   * same for the same event; the drafts of the delivery that claims the event are stored with the
+   * claim, and the others are dropped. An event with no drafts, or a subscriber with no `effects`,
+   * stores none. When it throws, or a draft's body has no JSON form, the event is `poison`.
+   */
+  readonly effects?: (event: StoredEvent) => readonly EffectDraft[];
 }
+
+/** The drafts for `event`, or `undefined` when the callback throws or a body has no JSON form. */
+const draftsFor = (
+  effects: HandleDeps["effects"],
+  event: StoredEvent,
+): readonly EffectDraft[] | undefined => {
+  try {
+    const drafts = effects?.(event) ?? [];
+    for (const draft of drafts) {
+      effectBodyText(draft.body);
+    }
+    return drafts;
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * `handle` for a subscriber that keeps `projections`. An event's type picks its projection, so two
  * projections cannot read one type, and this throws when they do, where the Worker starts.
  *
- * The claim and the projection row are one step of the inbox, which is where the guarantees live:
- * an event is applied once however often it arrives, and an older `seq` never replaces a newer one.
- * A publisher that serves two versions of a type sends both, so an event whose type and version are
- * not in `reads` is the other copy: it is ignored, and the inbox never sees it, so it claims
- * nothing and the copy of the version the subscriber reads is still applied.
+ * The claim, the projection row and the effects are one step of the inbox, which is where the
+ * guarantees live: an event is applied once however often it arrives, and an older `seq` never
+ * replaces a newer one. A publisher that serves two versions of a type sends both, so an event
+ * whose type and version are not in `reads` is the other copy: it is ignored, and the inbox never
+ * sees it, so it claims nothing and the copy of the version the subscriber reads is still applied.
  */
-export const createHandle = ({ inbox, projections, reads, clock, ids }: HandleDeps): Handle => {
+export const createHandle = ({
+  inbox,
+  projections,
+  reads,
+  clock,
+  ids,
+  effects,
+}: HandleDeps): Handle => {
   const byType = new Map<string, Projection>();
   for (const projection of projections) {
     for (const type of projection.types) {
@@ -95,10 +129,15 @@ export const createHandle = ({ inbox, projections, reads, clock, ids }: HandleDe
         reason: `The data of ${event.type} is not what its projection reads.`,
       };
     }
+    const drafts = draftsFor(effects, event);
+    if (drafts === undefined) {
+      return { kind: "poison", reason: `The effects of ${event.type} could not be made.` };
+    }
     try {
       const claimed = await inbox.apply(
         { source: event.source, eventId: event.id, attempt: ids.next(), claimedAt: clock.now() },
         write,
+        drafts,
       );
       return { kind: claimed };
     } catch (error) {

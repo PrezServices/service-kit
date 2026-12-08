@@ -8,6 +8,13 @@
       "when": 1796239467171,
       "tag": "0000_fixture",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796767397404,
+      "tag": "0001_effects",
+      "breakpoints": true
     }
   ]
 }
