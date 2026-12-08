@@ -68,12 +68,13 @@ const perTarget = (pending: readonly PendingEffect[]): readonly (readonly Pendin
  * Two runs at once may send an effect twice for the same reason.
  */
 export const createEffectRelay = ({ effects, sender, clock }: EffectRelayDeps): EffectRelay => {
-  const attempt = async (owed: PendingEffect, log: Logger): Promise<"sent" | "failed"> => {
+  /** Whether the target took the effect. A sender that throws is a send that failed. */
+  const attempt = async (owed: PendingEffect, log: Logger): Promise<boolean> => {
     try {
-      return await sender(owed.target, owed.key, owed.body);
+      return (await sender(owed.target, owed.key, owed.body)) === "sent";
     } catch (error) {
       log.warn("effect sender threw", { ...identity(owed), ...errorFields(error) });
-      return "failed";
+      return false;
     }
   };
 
@@ -82,7 +83,7 @@ export const createEffectRelay = ({ effects, sender, clock }: EffectRelayDeps): 
     now: Timestamp,
     log: Logger,
   ): Promise<{ readonly outcome: Outcome; readonly stop: boolean }> => {
-    if ((await attempt(owed, log)) === "sent") {
+    if (await attempt(owed, log)) {
       try {
         await effects.markSent(owed.key);
         return { outcome: "sent", stop: false };

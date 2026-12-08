@@ -352,8 +352,19 @@ export const effectsSuite = (name: string, make: () => EffectsHarness): void => 
       expect(due.pending).toEqual([]);
       expect(due.unreadable).toHaveLength(1);
       expect(due.unreadable[0]?.key).toEqual(keyOf(1, "broken"));
-      expect(due.unreadable[0]?.problem).toContain("body");
+      expect(due.unreadable[0]?.problem).toBe("body: body is not JSON");
       expect(due.unreadable[0]?.problem).not.toContain("secret");
+    });
+
+    it("names every field that is wrong in a row, one after another, and no value", async () => {
+      const harness = make();
+      await harness.plant(
+        rowOf(keyOf(1, "broken"), { status: "retrying", body: "{secret: not json" }),
+      );
+      const due = await harness.store.due(t1, 50, 10);
+      expect(due.unreadable[0]?.problem).toMatch(/^status: .+; body: body is not JSON$/u);
+      expect(due.unreadable[0]?.problem).not.toContain("secret");
+      expect(due.unreadable[0]?.problem).not.toContain("retrying");
     });
 
     it("counts an unreadable row among the places of its target", async () => {

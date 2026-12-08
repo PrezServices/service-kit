@@ -270,7 +270,7 @@ export const handle = createHandle({
 export const relayJob = createEffectRelayJob(
   createEffectRelay({
     effects: createD1EffectStore(database),
-    sender: createHttpEffectSender({ mail: { url: "https://mail.internal/welcome", binding: mail } }),
+    sender: createHttpEffectSender({ mail: { url: "https://mail.example/welcome", binding: mail } }),
     clock: systemClock,
   }),
 );

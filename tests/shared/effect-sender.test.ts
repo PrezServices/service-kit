@@ -117,15 +117,17 @@ describe("the HTTP effect sender", () => {
   });
 
   it.each(["other", "toString", "__proto__", "constructor", ""])(
-    "answers failed for the name %j, which is not a target, and sends nothing",
+    "answers failed for the name %j, which is not a target, and sends nothing, with no timer started",
     async (name) => {
       const { binding, seen } = answering(200);
       const outside = vi.fn(() => Promise.resolve({ status: 200 }));
-      const send = createHttpEffectSender({ mail: { url, binding } }, { fetch: outside });
+      const timeout = vi.fn(() => new AbortController().signal);
+      const send = createHttpEffectSender({ mail: { url, binding } }, { fetch: outside, timeout });
 
       expect(await send(name, key, {})).toBe("failed");
       expect(seen).toEqual([]);
       expect(outside).not.toHaveBeenCalled();
+      expect(timeout).not.toHaveBeenCalled();
     },
   );
 

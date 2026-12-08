@@ -45,12 +45,7 @@ const keyOf = (row: MemoryEffectRow): EffectKey => ({
   effect: row.effect,
 });
 
-const compare = (left: string, right: string): number => {
-  if (left === right) {
-    return 0;
-  }
-  return left < right ? -1 : 1;
-};
+const compare = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 const dueOrder = (left: MemoryEffectRow, right: MemoryEffectRow): number =>
   compare(left.nextAttemptAt, right.nextAttemptAt) ||
