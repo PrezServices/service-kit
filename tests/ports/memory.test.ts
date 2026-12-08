@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createMemoryApiKeys } from "../../src/core/adapters/memory/api-keys.ts";
 import { createManualClock } from "../../src/core/adapters/memory/clock.ts";
 import { createMemoryDeadLetters } from "../../src/core/adapters/memory/dead-letters.ts";
-import {
-  createMemoryEffects,
-  type MemoryEffectRow,
-} from "../../src/core/adapters/memory/effects.ts";
 import { createMemoryInbox } from "../../src/core/adapters/memory/inbox.ts";
 import { createMemoryOutbox } from "../../src/core/adapters/memory/outbox.ts";
 import { createMemoryRateLimit } from "../../src/core/adapters/memory/rate-limit.ts";
@@ -15,6 +11,7 @@ import { parseApiKey } from "../../src/core/http/api-keys.ts";
 import { systemClock } from "../../src/core/jobs/clock.ts";
 import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
+import { memoryEffectsHarness } from "../support/effects-harness.ts";
 import { testSource, unsubscribed } from "../support/outbox.ts";
 import { probeProjection } from "../support/probe.ts";
 import { apiKeysSuite } from "./api-keys.suite.ts";
@@ -106,23 +103,8 @@ inboxSuite("memory", () => {
   };
 });
 
-const memoryEffects = () => {
-  const effects = createMemoryEffects();
-  const inbox = createMemoryInbox([probeProjection], effects);
-  return {
-    inbox,
-    store: effects,
-    rows: () => Promise.resolve(effects.all()),
-    plant: (row: MemoryEffectRow) => {
-      effects.plant(row);
-      return Promise.resolve();
-    },
-    projected: () => Promise.resolve(inbox.rows(probeProjection.table).map((row) => row.id)),
-  };
-};
-
-effectsSuite("memory", memoryEffects);
-effectFlowSuite("memory", memoryEffects);
+effectsSuite("memory", memoryEffectsHarness);
+effectFlowSuite("memory", memoryEffectsHarness);
 
 deadLettersSuite("memory", () => {
   const deadLetters = createMemoryDeadLetters();

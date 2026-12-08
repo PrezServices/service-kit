@@ -6,8 +6,9 @@ import {
 } from "../../src/core/adapters/workers/effect-sender.ts";
 import { createEffectRelay } from "../../src/core/events/effect-relay.ts";
 import { type EffectDraft, effectAttempts, idempotencyKey } from "../../src/core/events/effects.ts";
-import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
+import { TimestampSchema } from "../../src/core/schemas/brands.ts";
 import { createLogger } from "../../src/core/shared/log/log.ts";
+import { attemptIdOf, eventIdOf, subjectIdOf } from "../support/effect-ids.ts";
 import { inOrder } from "../support/in-order.ts";
 import { collectLines } from "../support/lines.ts";
 import type { EffectsHarness } from "./effects.suite.ts";
@@ -23,14 +24,8 @@ const runId = "01JZ0000000000000000000001";
 const url = "https://target.example/";
 const anHour = 3_600_000;
 
-const padded = (prefix: string, position: number): string =>
-  `${prefix}${position.toString().padStart(26 - prefix.length, "0")}`;
-
-const eventOf = (position: number) => UlidSchema.parse(padded("01JE", position));
-const subjectOf = (position: number) => UlidSchema.parse(padded("01JZ", position));
-
 const keyTextOf = (position: number, effect = "welcome"): string =>
-  idempotencyKey({ source: "alpha", eventId: eventOf(position), effect });
+  idempotencyKey({ source: "alpha", eventId: eventIdOf(position), effect });
 
 const draft = (effect: string, target: string): EffectDraft => ({
   effect,
@@ -65,13 +60,13 @@ const subscriber = (harness: EffectFlowHarness) => {
       return harness.inbox.apply(
         {
           source: "alpha",
-          eventId: eventOf(position),
-          attempt: UlidSchema.parse(padded("01JA", handlings)),
+          eventId: eventIdOf(position),
+          attempt: attemptIdOf(handlings),
           claimedAt: clock.now(),
         },
         {
           table: "probe",
-          id: subjectOf(position),
+          id: subjectIdOf(position),
           seq: 1,
           deleted: false,
           fields: { name: "Ana", email: null, score: position },
@@ -146,7 +141,7 @@ export const effectFlowSuite = (name: string, make: () => EffectFlowHarness): vo
       mail.setDown(true);
 
       expect(await take(1)).toBe("applied");
-      expect(await harness.projected()).toEqual([subjectOf(1)]);
+      expect(await harness.projected()).toEqual([subjectIdOf(1)]);
 
       const failures = 12;
       expect(await runsAnHourApart(failures)).toEqual(
@@ -162,7 +157,7 @@ export const effectFlowSuite = (name: string, make: () => EffectFlowHarness): vo
 
       expect(mail.acted()).toEqual([keyTextOf(1)]);
       expect(mail.received()).toEqual([keyTextOf(1)]);
-      expect(await harness.projected()).toEqual([subjectOf(1)]);
+      expect(await harness.projected()).toEqual([subjectIdOf(1)]);
     });
 
     it("holds an effect dead after its thirtieth failure, sends nothing more, and acts once after a redrive", async () => {
@@ -207,7 +202,7 @@ export const effectFlowSuite = (name: string, make: () => EffectFlowHarness): vo
       expect(await take(1)).toBe("applied");
       expect(await run()).toEqual(summary({}));
 
-      expect(await harness.projected()).toEqual([subjectOf(1)]);
+      expect(await harness.projected()).toEqual([subjectIdOf(1)]);
       expect(await harness.rows()).toEqual(before);
       expect(mail.received()).toEqual([keyTextOf(1)]);
     });
