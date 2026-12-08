@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { StoredApiKey } from "../src/core/http/api-keys.ts";
-import { TimestampSchema, UlidSchema } from "../src/core/schemas/brands.ts";
+import { type Timestamp, TimestampSchema, UlidSchema } from "../src/core/schemas/brands.ts";
 import {
   insertKeySql,
   keyLine,
@@ -10,8 +10,10 @@ import {
   listKeysSql,
   literal,
   oneLine,
+  redriveEffectsSql,
   revokeKeySql,
   rowsOf,
+  sinceOf,
 } from "../src/ops/admin-sql.ts";
 import { adminRig } from "./support/admin-run.ts";
 import { trimSqlQuery } from "./support/wrangler-trim.ts";
@@ -345,5 +347,164 @@ describe("keyLine", () => {
     expect(keyLine({ id: "K1", name: "a\nb", created_at: "C", revoked_at: null })).toBe(
       "K1  a\\u000ab  created C  active",
     );
+  });
+});
+
+const stamp = (when: string): Timestamp => TimestampSchema.parse(when);
+const redriveTime = stamp("2026-12-01T10:00:00.000Z");
+const planted = "2026-11-27T12:00:00.000Z";
+
+/** An effect row with the columns the redrive reads, and a body and target it does not. */
+const plant = (
+  database: DatabaseSync,
+  row: {
+    readonly eventId: string;
+    readonly effect?: string;
+    readonly status: string;
+    readonly attempts?: number;
+    readonly createdAt?: string;
+  },
+): void => {
+  database
+    .prepare(
+      "INSERT INTO effects (source, event_id, effect, target, body, status, attempts, next_attempt_at, created_at) VALUES ('alpha', ?, ?, 'mail', '{}', ?, ?, ?, ?)",
+    )
+    .run(
+      row.eventId,
+      row.effect ?? "welcome",
+      row.status,
+      row.attempts ?? 30,
+      planted,
+      row.createdAt ?? planted,
+    );
+};
+
+const effectsOf = (database: DatabaseSync): unknown[] =>
+  database
+    .prepare(
+      "SELECT event_id, status, attempts, next_attempt_at FROM effects ORDER BY event_id, effect",
+    )
+    .all();
+
+describe("redriveEffectsSql", () => {
+  it("sets each dead effect to pending with no attempts and due now, and answers its event id", () => {
+    withTable((database) => {
+      plant(database, { eventId: "E1", status: "dead" });
+      plant(database, { eventId: "E2", status: "dead", attempts: 7 });
+      expect(database.prepare(redriveEffectsSql({}, redriveTime)).all()).toEqual([
+        { event_id: "E1" },
+        { event_id: "E2" },
+      ]);
+      expect(effectsOf(database)).toEqual([
+        { event_id: "E1", status: "pending", attempts: 0, next_attempt_at: redriveTime },
+        { event_id: "E2", status: "pending", attempts: 0, next_attempt_at: redriveTime },
+      ]);
+    });
+  });
+
+  it("leaves a pending, a sent and an unreadable effect exactly as it is", () => {
+    withTable((database) => {
+      plant(database, { eventId: "E1", status: "pending", attempts: 3 });
+      plant(database, { eventId: "E2", status: "sent", attempts: 1 });
+      plant(database, { eventId: "E3", status: "Dead", attempts: 30 });
+      expect(database.prepare(redriveEffectsSql({}, redriveTime)).all()).toEqual([]);
+      expect(effectsOf(database)).toEqual([
+        { event_id: "E1", status: "pending", attempts: 3, next_attempt_at: planted },
+        { event_id: "E2", status: "sent", attempts: 1, next_attempt_at: planted },
+        { event_id: "E3", status: "Dead", attempts: 30, next_attempt_at: planted },
+      ]);
+    });
+  });
+
+  it("limits the redrive to the effects of one name", () => {
+    withTable((database) => {
+      plant(database, { eventId: "E1", effect: "welcome", status: "dead" });
+      plant(database, { eventId: "E1", effect: "audit", status: "dead" });
+      expect(database.prepare(redriveEffectsSql({ effect: "audit" }, redriveTime)).all()).toEqual([
+        { event_id: "E1" },
+      ]);
+      expect(database.prepare("SELECT effect, status FROM effects ORDER BY effect").all()).toEqual([
+        { effect: "audit", status: "pending" },
+        { effect: "welcome", status: "dead" },
+      ]);
+    });
+  });
+
+  it("limits the redrive to the effects created at the moment given or later, the moment included", () => {
+    withTable((database) => {
+      plant(database, { eventId: "E1", status: "dead", createdAt: "2026-11-26T23:59:59.999Z" });
+      plant(database, { eventId: "E2", status: "dead", createdAt: "2026-11-27T00:00:00.000Z" });
+      plant(database, { eventId: "E3", status: "dead", createdAt: "2026-11-28T08:00:00.000Z" });
+      const since = stamp("2026-11-27T00:00:00.000Z");
+      expect(database.prepare(redriveEffectsSql({ since }, redriveTime)).all()).toEqual([
+        { event_id: "E2" },
+        { event_id: "E3" },
+      ]);
+      expect(effectsOf(database)).toMatchObject([
+        { event_id: "E1", status: "dead" },
+        { event_id: "E2", status: "pending" },
+        { event_id: "E3", status: "pending" },
+      ]);
+    });
+  });
+
+  it("applies both limits together", () => {
+    withTable((database) => {
+      plant(database, { eventId: "E1", status: "dead", createdAt: "2026-11-26T00:00:00.000Z" });
+      plant(database, { eventId: "E2", status: "dead", createdAt: "2026-11-28T00:00:00.000Z" });
+      plant(database, {
+        eventId: "E3",
+        effect: "audit",
+        status: "dead",
+        createdAt: "2026-11-28T00:00:00.000Z",
+      });
+      const since = stamp("2026-11-27T00:00:00.000Z");
+      expect(
+        database.prepare(redriveEffectsSql({ effect: "welcome", since }, redriveTime)).all(),
+      ).toEqual([{ event_id: "E2" }]);
+    });
+  });
+
+  it("reads an effect name as a name whatever it holds, after wrangler's rewrite of the statement", () => {
+    withTable((database) => {
+      plant(database, { eventId: "E1", effect: "welcome", status: "dead" });
+      fc.assert(
+        fc.property(sendable, (effect) => {
+          const rows = database
+            .prepare(trimSqlQuery(redriveEffectsSql({ effect }, redriveTime)))
+            .all();
+          expect(rows).toEqual(effect === "welcome" ? [{ event_id: "E1" }] : []);
+          database.exec("UPDATE effects SET status = 'dead', attempts = 30");
+        }),
+        { numRuns: 200 },
+      );
+    });
+  });
+});
+
+describe("sinceOf", () => {
+  it.each([
+    { says: "a date", text: "2026-11-27", moment: "2026-11-27T00:00:00.000Z" },
+    { says: "a UTC time", text: "2026-11-27T12:30:00Z", moment: "2026-11-27T12:30:00.000Z" },
+    {
+      says: "a UTC time with a fraction",
+      text: "2026-11-27T12:30:00.5Z",
+      moment: "2026-11-27T12:30:00.500Z",
+    },
+  ])("reads $says as the timestamp the created_at column holds", ({ text, moment }) => {
+    expect(sinceOf(text)).toBe(moment);
+  });
+
+  it.each([
+    { says: "a word", text: "yesterday" },
+    { says: "nothing", text: "" },
+    { says: "a day that does not exist", text: "2026-02-30" },
+    { says: "a month that does not exist", text: "2026-13-01" },
+    { says: "a time with an offset", text: "2026-11-27T12:00:00+02:00" },
+    { says: "a time with no zone", text: "2026-11-27T12:00:00" },
+    { says: "a date and time with a space", text: "2026-11-27 12:00:00" },
+    { says: "a number", text: "1796000000" },
+  ])("refuses $says and says what it takes", ({ text }) => {
+    expect(() => sinceOf(text)).toThrow("--since must be an ISO date such as 2026-11-27");
   });
 });

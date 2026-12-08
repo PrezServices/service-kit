@@ -1,5 +1,7 @@
 import { z } from "zod";
+import type { EffectRedrive } from "../core/events/effects.ts";
 import type { StoredApiKey } from "../core/http/api-keys.ts";
+import { type Timestamp, TimestampSchema } from "../core/schemas/brands.ts";
 
 /**
  * The SQL `service-kit admin` sends to `wrangler d1 execute`. A command line carries no bound
@@ -37,6 +39,39 @@ export const revokeKeySql = (keyId: string, revokedAt: string): string =>
 
 /** Names the columns it reads, so a key's hash is never fetched. */
 export const listKeysSql = "SELECT id, name, created_at, revoked_at FROM api_keys ORDER BY id";
+
+/**
+ * Sets the dead effects back to pending, with no attempts and due `now`, and answers the event id of
+ * each row it changed. `effect` narrows it to the effects of that name and `since` to those created
+ * at that time or later, as the store's `redrive` does.
+ */
+export const redriveEffectsSql = (filter: EffectRedrive, now: Timestamp): string => {
+  const where = [
+    "status = 'dead'",
+    ...(filter.effect === undefined ? [] : [`effect = ${literal(filter.effect)}`]),
+    ...(filter.since === undefined ? [] : [`created_at >= ${literal(filter.since)}`]),
+  ].join(" AND ");
+  return `UPDATE effects SET status = 'pending', attempts = 0, next_attempt_at = ${literal(now)} WHERE ${where} RETURNING event_id`;
+};
+
+const SinceSchema = z
+  .union([z.iso.date(), z.iso.datetime()])
+  .transform((text) => TimestampSchema.parse(new Date(text).toISOString()));
+
+/**
+ * The moment `--since` names, as the timestamp the `created_at` column holds: an ISO date is that
+ * day from 00:00 UTC, and an ISO date and time is read in UTC. Throws a message fit for the operator
+ * when it is neither, so a typo cannot widen a redrive to every dead effect.
+ */
+export const sinceOf = (text: string): Timestamp => {
+  const parsed = SinceSchema.safeParse(text);
+  if (!parsed.success) {
+    throw new Error(
+      "--since must be an ISO date such as 2026-11-27, or a UTC time such as 2026-11-27T12:00:00Z.",
+    );
+  }
+  return parsed.data;
+};
 
 const Statement = z.object({ success: z.boolean(), results: z.array(z.unknown()) });
 

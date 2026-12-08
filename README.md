@@ -65,7 +65,7 @@ options of one command, without running it, and works outside a service.
 | `mutation`             | Runs StrykerJS on the domain files this branch changed.                              |
 | `bootstrap`            | Creates the D1 database, queues, ids and generated secrets a service needs, once.    |
 | `migrate`              | Applies `migrations/d1` to the D1 database, locally or with `--remote`.              |
-| `admin`                | `keys create`, `revoke` or `list`: the operator's tool for API keys.                 |
+| `admin`                | `keys create`, `revoke` or `list`, and `redrive-effects`: the operator's tool.       |
 | `refuse-unbootstrapped`| Fails when `wrangler.jsonc` still holds the template's placeholder ids.              |
 | `smoke-deployment`     | Calls `GET /health` on the Worker a deploy just published, for its version.          |
 | `serve-memory`         | Serves the app over the memory adapters on a real socket, to drive it with `curl`.   |

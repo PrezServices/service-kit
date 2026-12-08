@@ -207,8 +207,162 @@ describe("service-kit admin keys list", () => {
   });
 });
 
+interface PlantedEffect {
+  readonly eventId: string;
+  readonly effect?: string;
+  readonly status: string;
+  readonly createdAt?: string;
+}
+
+/** Puts an effect row in the rig's database, last tried long ago and with its attempts used up. */
+const plantEffects = (rig: AdminRig, rows: readonly PlantedEffect[]): void => {
+  for (const row of rows) {
+    rig.query(
+      `INSERT INTO effects (source, event_id, effect, target, body, status, attempts, next_attempt_at, created_at) VALUES ('alpha', '${row.eventId}', '${row.effect ?? "welcome"}', 'mail', '{}', '${row.status}', 30, '2026-11-27T12:00:00.000Z', '${row.createdAt ?? "2026-11-27T12:00:00.000Z"}')`,
+    );
+  }
+};
+
+const effectStates = (rig: AdminRig): Record<string, unknown>[] =>
+  rig.query("SELECT event_id, effect, status, attempts FROM effects ORDER BY event_id, effect");
+
+describe("service-kit admin redrive-effects", () => {
+  it("sets each dead effect back to pending with no attempts, due now, and says how many", () => {
+    const rig = newRig();
+    plantEffects(rig, [
+      { eventId: "E1", status: "dead" },
+      { eventId: "E2", status: "dead" },
+      { eventId: "E3", status: "sent" },
+      { eventId: "E4", status: "pending" },
+    ]);
+    const before = new Date().toISOString();
+    const run = rig.run(["redrive-effects"]);
+    const after = new Date().toISOString();
+    expect(run).toEqual({
+      status: 0,
+      stdout: "Set 2 dead effects back to pending.\n",
+      stderr: "",
+    });
+    expect(effectStates(rig)).toEqual([
+      { event_id: "E1", effect: "welcome", status: "pending", attempts: 0 },
+      { event_id: "E2", effect: "welcome", status: "pending", attempts: 0 },
+      { event_id: "E3", effect: "welcome", status: "sent", attempts: 30 },
+      { event_id: "E4", effect: "welcome", status: "pending", attempts: 30 },
+    ]);
+    const due = rig
+      .query("SELECT next_attempt_at FROM effects WHERE status = 'pending' AND attempts = 0")
+      .map((row) => String(row["next_attempt_at"]));
+    expect(due).toHaveLength(2);
+    for (const next of due) {
+      expect(next >= before && next <= after).toBe(true);
+    }
+  });
+
+  it("says it set none back when nothing is dead, and exits 0", () => {
+    const rig = newRig();
+    plantEffects(rig, [{ eventId: "E1", status: "sent" }]);
+    expect(rig.run(["redrive-effects"])).toEqual({
+      status: 0,
+      stdout: "Set 0 dead effects back to pending.\n",
+      stderr: "",
+    });
+  });
+
+  it("with --effect sets back only the effects of that name", () => {
+    const rig = newRig();
+    plantEffects(rig, [
+      { eventId: "E1", effect: "welcome", status: "dead" },
+      { eventId: "E1", effect: "audit", status: "dead" },
+    ]);
+    const run = rig.run(["redrive-effects", "--effect", "audit"]);
+    expect(run.stdout).toBe("Set 1 dead effects back to pending.\n");
+    expect(effectStates(rig)).toEqual([
+      { event_id: "E1", effect: "audit", status: "pending", attempts: 0 },
+      { event_id: "E1", effect: "welcome", status: "dead", attempts: 30 },
+    ]);
+  });
+
+  it("reads an effect name with a quote in it as a name, not as SQL", () => {
+    const rig = newRig();
+    plantEffects(rig, [{ eventId: "E1", status: "dead" }]);
+    const run = rig.run(["redrive-effects", "--effect", "x' OR '1'='1"]);
+    expect(run.stdout).toBe("Set 0 dead effects back to pending.\n");
+    expect(effectStates(rig)).toMatchObject([{ status: "dead" }]);
+  });
+
+  it.each(["2026-11-27", "2026-11-27T00:00:00Z", "2026-11-27T00:00:00.000Z"])(
+    "with --since %s sets back only the effects created at that moment or later",
+    (since) => {
+      const rig = newRig();
+      plantEffects(rig, [
+        { eventId: "E1", status: "dead", createdAt: "2026-11-26T23:59:59.999Z" },
+        { eventId: "E2", status: "dead", createdAt: "2026-11-27T00:00:00.000Z" },
+        { eventId: "E3", status: "dead", createdAt: "2026-11-28T09:00:00.000Z" },
+      ]);
+      const run = rig.run(["redrive-effects", "--since", since]);
+      expect(run.stdout).toBe("Set 2 dead effects back to pending.\n");
+      expect(effectStates(rig).map((row) => row["status"])).toEqual(["dead", "pending", "pending"]);
+    },
+  );
+
+  it("with --effect and --since sets back only the effects that fit both", () => {
+    const rig = newRig();
+    plantEffects(rig, [
+      { eventId: "E1", effect: "welcome", status: "dead", createdAt: "2026-11-26T00:00:00.000Z" },
+      { eventId: "E2", effect: "welcome", status: "dead", createdAt: "2026-11-28T00:00:00.000Z" },
+      { eventId: "E3", effect: "audit", status: "dead", createdAt: "2026-11-28T00:00:00.000Z" },
+    ]);
+    const run = rig.run(["redrive-effects", "--since", "2026-11-27", "--effect", "welcome"]);
+    expect(run.stdout).toBe("Set 1 dead effects back to pending.\n");
+    expect(effectStates(rig).map((row) => row["status"])).toEqual(["dead", "pending", "dead"]);
+  });
+
+  it("makes one statement, against the local database unless passed --remote", () => {
+    const rig = newRig();
+    rig.run(["redrive-effects"]);
+    rig.run(["redrive-effects", "--remote"]);
+    const [local, remote, ...others] = rig.calls();
+    expect(others).toEqual([]);
+    expect(local?.slice(0, 4)).toEqual(["d1", "execute", "DB", "--local"]);
+    expect(remote?.slice(0, 4)).toEqual(["d1", "execute", "DB", "--remote"]);
+    expect(local?.[(local?.indexOf("--command") ?? 0) + 1]).toMatch(
+      /^UPDATE effects SET status = 'pending'/u,
+    );
+  });
+
+  it("exits 1 and says nothing was set back when the update fails", () => {
+    const rig = newRig();
+    plantEffects(rig, [{ eventId: "E1", status: "dead" }]);
+    const run = rig.run(["redrive-effects"], { failOn: "UPDATE" });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toBe("");
+    expect(run.stderr).toContain("the stub was told to fail UPDATE");
+    expect(effectStates(rig)).toMatchObject([{ status: "dead" }]);
+  });
+});
+
 describe("service-kit admin command line", () => {
   const unusable = [
+    { says: "redrive-effects with a word after it", args: ["redrive-effects", "now"] },
+    { says: "redrive-effects with an empty --effect", args: ["redrive-effects", "--effect", ""] },
+    { says: "redrive-effects with --effect and no name", args: ["redrive-effects", "--effect"] },
+    { says: "redrive-effects with --since and no date", args: ["redrive-effects", "--since"] },
+    {
+      says: "redrive-effects with a --since that is a word",
+      args: ["redrive-effects", "--since", "yesterday"],
+    },
+    { says: "redrive-effects with a --since of no date", args: ["redrive-effects", "--since", ""] },
+    {
+      says: "redrive-effects with a --since day that does not exist",
+      args: ["redrive-effects", "--since", "2026-02-30"],
+    },
+    { says: "redrive-effects with an option it does not know", args: ["redrive-effects", "--all"] },
+    {
+      says: "redrive-effects with --persist-to and --remote",
+      args: ["redrive-effects", "--remote", "--persist-to", "x"],
+    },
+    { says: "keys list with --effect", args: ["keys", "list", "--effect", "welcome"] },
+    { says: "keys revoke with --since", args: ["keys", "revoke", "K1", "--since", "2026-11-27"] },
     { says: "no arguments", args: [] as string[] },
     { says: "only the group", args: ["keys"] },
     { says: "an unknown group", args: ["users", "list"] },

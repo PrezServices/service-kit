@@ -155,6 +155,12 @@ apply. It applies them to the local database unless --remote names the one in th
   service-kit admin keys create <name> [--remote | --persist-to <folder>]
   service-kit admin keys revoke <keyId> [--remote | --persist-to <folder>]
   service-kit admin keys list [--remote | --persist-to <folder>]
+  service-kit admin redrive-effects [--effect <name>] [--since <date>] [--remote | --persist-to <folder>]
+
+redrive-effects sets the dead effects back to pending, with no attempts and due now, so the relay
+sends them again with the key it sent before. --effect limits it to the effects of that name.
+--since limits it to the effects created at that date (from 00:00 UTC) or time (UTC) or later,
+as 2026-11-27 or 2026-11-27T12:00:00Z. It prints how many it set back.
 `,
   "refuse-unbootstrapped": `Usage: service-kit refuse-unbootstrapped [--root <dir>]
 
