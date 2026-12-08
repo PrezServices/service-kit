@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.15.1
+
+A service's `GET /contract` may be public. Until now the kit made the contract read key mandatory: the
+smoke refused a contract route that set no `ownKey`, and the OpenAPI file always named the
+`contractReadKey` scheme. Now `ownKey` on the contract route is the one place that says whether
+`GET /contract` asks for a key. A service that keeps its key behaves as it did in 0.15.0, and its
+OpenAPI file is the same text.
+
+### Changed
+
+- `service-kit smoke` reads what the contract route declares. With `ownKey` set, nothing changes. With
+  no `ownKey`, it reads the contract through the public entry with no key and expects 200 and a valid
+  body, then reads it through the internal entry as before. It reads no `.dev.vars.example`, so the
+  file needs no `CONTRACT_READ_KEY` line, and it passes no `CONTRACT_READ_KEY` to the built Worker.
+  It no longer stops with `The contract route must set ownKey`.
+- `expectedStatus` of `@prez.services/service-kit/lib/smoke-check` expects 200 from a public caller
+  of a contract route that sets no `ownKey`, where it expected 401. Its arguments and every other
+  answer are the same.
+- The OpenAPI file, which `service-kit contract generate`, `contract check` and `buildOpenApi` write
+  and read, names the `contractReadKey` security scheme only when a route sets `ownKey`.
+- `smoke-deployment` and `secrets-check` assumed no key and are unchanged. `smoke-deployment` calls
+  `GET /health` only. `secrets-check` holds `secrets.json`, `wrangler.jsonc`, the README and the
+  Worker's config schema to each other for the secrets they list, so a service that lists no
+  `CONTRACT_READ_KEY` passes.
+
+### Upgrading a service
+
+Raise `@prez.services/service-kit` to 0.15.1. A service that keeps its contract read key needs no
+action.
+
+To serve the contract with no key:
+
+1. In `contract/api.ts`, remove `ownKey` from the contract route, leave `auth` false, and take
+   `unauthorized` out of its `errors`.
+2. In the service's own handler for `GET /contract`, stop calling `mayReadContract`, so every caller
+   is answered 200.
+3. Remove `CONTRACT_READ_KEY` from `.dev.vars.example`, `secrets.json`, `secrets.required` in
+   `wrangler.jsonc`, the Worker's config schema and the README list of manual secrets.
+4. Run `pnpm exec service-kit contract generate` and commit the OpenAPI file it rewrites.
+5. Delete the secret from the deployed Worker with `wrangler secret delete CONTRACT_READ_KEY`.
+
 ## 0.15.0
 
 Breaking. The modules under `core/` moved from one flat folder, and from the folders `d1`, `memory`,

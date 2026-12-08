@@ -59,8 +59,9 @@ export const judge = (
 /**
  * The status the smoke expects of the empty call to a route of the table through `entry`: the one
  * the service states, else the kit's default. By default a public caller is answered 404 by an
- * internal route, 401 by a route that asks for a key, a signature or the contract key, and 200 by
- * any other, and an internal caller is answered 200.
+ * internal route, 401 by a route that asks for a key, a signature or, for the contract route, an
+ * `ownKey`, and 200 by any other, and an internal caller is answered 200. A contract route that
+ * sets no `ownKey` is public, so it is answered 200.
  */
 export const expectedStatus = (
   entry: Entry,
@@ -82,7 +83,8 @@ export const expectedStatus = (
   if (call.route.internal) {
     return 404;
   }
-  return call.route.auth || call.route.signature !== undefined || call.contract ? 401 : 200;
+  const asksForContractKey = call.contract && call.route.ownKey !== undefined;
+  return call.route.auth || call.route.signature !== undefined || asksForContractKey ? 401 : 200;
 };
 
 /**

@@ -119,6 +119,7 @@ export const buildOpenApi = ({
     const path = route.path.replaceAll(/:([A-Za-z0-9_]+)/gu, "{$1}");
     paths[path] = { ...paths[path], [route.method.toLowerCase()]: operation(errors, route) };
   }
+  const keyedRoute = Object.values(routes).some((route) => route.ownKey !== undefined);
   const document: unknown = {
     openapi: "3.1.0",
     info: { title, version },
@@ -127,12 +128,16 @@ export const buildOpenApi = ({
       schemas: { ErrorBody: jsonSchema(errorBody, "output") },
       securitySchemes: {
         bearer: { type: "http", scheme: "bearer" },
-        contractReadKey: {
-          type: "http",
-          scheme: "bearer",
-          description:
-            "The contract read key of the service, which only GET /contract takes in place of an API key",
-        },
+        ...(keyedRoute
+          ? {
+              contractReadKey: {
+                type: "http",
+                scheme: "bearer",
+                description:
+                  "The contract read key of the service, which only GET /contract takes in place of an API key",
+              },
+            }
+          : {}),
       },
     },
   };

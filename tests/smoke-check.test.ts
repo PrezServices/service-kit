@@ -70,24 +70,33 @@ interface Flags {
   readonly signed: boolean;
   readonly internal: boolean;
   readonly contract: boolean;
+  /** Whether the route sets `ownKey`, the key `GET /contract` asks for in place of an API key. */
+  readonly ownKey: boolean;
 }
 
-const routeWith = ({ auth, signed, internal }: Flags): Route => ({
+const routeWith = ({ auth, signed, internal, ownKey }: Flags): Route => ({
   method: "POST",
   path: "/things",
   auth,
   internal,
   ...(signed ? { signature: { source: "acme", header: "x-signature" } } : {}),
+  ...(ownKey
+    ? {
+        ownKey: { scheme: "contractReadKey" as const, message: "A contract read key is required." },
+      }
+    : {}),
   request: {},
   responses: {},
   errors: [],
 });
 
-/** Every combination of the four things the default expectation reads of a route. */
+/** Every combination of the five things the default expectation reads of a route. */
 const everyRoute: readonly Flags[] = [false, true].flatMap((auth) =>
   [false, true].flatMap((signed) =>
     [false, true].flatMap((internal) =>
-      [false, true].map((contract) => ({ auth, signed, internal, contract })),
+      [false, true].flatMap((contract) =>
+        [false, true].map((ownKey) => ({ auth, signed, internal, contract, ownKey })),
+      ),
     ),
   ),
 );
@@ -103,53 +112,81 @@ const callOf = (flags: Flags, name = "thing"): Parameters<typeof expectedStatus>
 /**
  * What the smoke expected of a route before a service could state an answer, written from the
  * requirement's table: a public caller gets 404 from an internal route, 401 from a route that asks
- * for a key, a signature, or is the contract, and 200 from any other; an internal caller gets 200.
+ * for a key, a signature, or is the contract route with a key of its own, and 200 from any other; an
+ * internal caller gets 200.
  */
-const answeredBefore = (entry: Entry, { auth, signed, internal, contract }: Flags): number => {
+const answeredBefore = (
+  entry: Entry,
+  { auth, signed, internal, contract, ownKey }: Flags,
+): number => {
   if (entry === "internal") {
     return 200;
   }
   if (internal) {
     return 404;
   }
-  return auth || signed || contract ? 401 : 200;
+  return auth || signed || (contract && ownKey) ? 401 : 200;
 };
 
 describe("the status the smoke expects of a route", () => {
   it.each([
     [
       "a public route with no key",
-      { auth: false, signed: false, internal: false, contract: false },
+      { auth: false, signed: false, internal: false, contract: false, ownKey: false },
       "public",
       200,
     ],
     [
       "a public route that asks for an API key",
-      { auth: true, signed: false, internal: false, contract: false },
+      { auth: true, signed: false, internal: false, contract: false, ownKey: false },
       "public",
       401,
     ],
     [
       "a signed webhook",
-      { auth: false, signed: true, internal: false, contract: false },
+      { auth: false, signed: true, internal: false, contract: false, ownKey: false },
       "public",
       401,
     ],
     [
-      "the contract route",
-      { auth: false, signed: false, internal: false, contract: true },
+      "the contract route, when it sets ownKey",
+      { auth: false, signed: false, internal: false, contract: true, ownKey: true },
       "public",
       401,
+    ],
+    [
+      "the contract route, when it sets no ownKey",
+      { auth: false, signed: false, internal: false, contract: true, ownKey: false },
+      "public",
+      200,
+    ],
+    [
+      "the contract route, called as an internal caller, whether or not it sets ownKey",
+      { auth: false, signed: false, internal: false, contract: true, ownKey: true },
+      "internal",
+      200,
+    ],
+    [
+      "the contract route that sets no ownKey, called as an internal caller",
+      { auth: false, signed: false, internal: false, contract: true, ownKey: false },
+      "internal",
+      200,
+    ],
+    [
+      "a route that sets ownKey but is not the contract route",
+      { auth: false, signed: false, internal: false, contract: false, ownKey: true },
+      "public",
+      200,
     ],
     [
       "an internal route, called as a public caller",
-      { auth: false, signed: false, internal: true, contract: false },
+      { auth: false, signed: false, internal: true, contract: false, ownKey: false },
       "public",
       404,
     ],
     [
       "an internal route, called as an internal caller",
-      { auth: false, signed: false, internal: true, contract: false },
+      { auth: false, signed: false, internal: true, contract: false, ownKey: false },
       "internal",
       200,
     ],
@@ -178,7 +215,13 @@ describe("the status the smoke expects of a route", () => {
   );
 
   it("takes the status of the entry that is called, and leaves the other entry at its default", () => {
-    const internalRoute = { auth: false, signed: false, internal: true, contract: false };
+    const internalRoute = {
+      auth: false,
+      signed: false,
+      internal: true,
+      contract: false,
+      ownKey: false,
+    };
     const answers: SmokeAnswers = { thing: { public: 400 } };
     expect(expectedStatus("public", callOf(internalRoute), answers)).toBe(400);
     expect(expectedStatus("internal", callOf(internalRoute), answers)).toBe(200);
@@ -188,7 +231,7 @@ describe("the status the smoke expects of a route", () => {
   });
 
   it("reads the answer by the name of the route, and no other route's", () => {
-    const open = { auth: false, signed: false, internal: false, contract: false };
+    const open = { auth: false, signed: false, internal: false, contract: false, ownKey: false };
     const answers: SmokeAnswers = { signIn: { public: 400 }, signUp: { public: 401 } };
     expect(expectedStatus("public", callOf(open, "signIn"), answers)).toBe(400);
     expect(expectedStatus("public", callOf(open, "signUp"), answers)).toBe(401);
@@ -197,7 +240,7 @@ describe("the status the smoke expects of a route", () => {
 });
 
 const internalRouteWith = (responses: Route["responses"]): Route => ({
-  ...routeWith({ auth: false, signed: false, internal: true, contract: false }),
+  ...routeWith({ auth: false, signed: false, internal: true, contract: false, ownKey: false }),
   responses,
 });
 

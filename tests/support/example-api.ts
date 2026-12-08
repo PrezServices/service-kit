@@ -112,6 +112,20 @@ export const routes = {
   },
 } as const satisfies Record<string, Route<ErrorCode>>;
 
+/**
+ * The `contract` route of a service that keeps no contract read key: it sets no `ownKey` and no
+ * `auth`, so a caller who sends no key reads the contract. It takes the place of `routes.contract`.
+ */
+export const keylessContract = {
+  method: "GET",
+  path: "/contract",
+  auth: false,
+  internal: false,
+  request: {},
+  responses: { 200: ContractBodySchema },
+  errors: [],
+} as const satisfies Route<ErrorCode>;
+
 /** The API a `KitConfig` holds for the contract and OpenAPI tests: `routes`, its refusals and its title. */
 export const exampleApi: KitConfig["api"] = {
   routes,
