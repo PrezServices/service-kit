@@ -146,8 +146,10 @@ needs the contract read key. The smoke takes it from the `CONTRACT_READ_KEY` lin
 `.dev.vars.example`, writes it to the built Worker's `.dev.vars`, and checks that the contract opens
 with it, is refused without it and with a wrong one, and opens for an internal caller. With `ownKey`
 left out and `auth` false, the contract is public. The smoke then reads it with no key through the
-public entry and expects 200 and a valid body. It reads no `.dev.vars.example` and sets no
-`CONTRACT_READ_KEY` on the built Worker, and the OpenAPI file names no `contractReadKey` scheme.
+public entry and expects 200 and a body that the route's own 200 schema accepts, so a service may
+show the public less than the whole contract. The internal entry still answers the whole contract,
+the same as the bundle. It reads no `.dev.vars.example` and sets no `CONTRACT_READ_KEY` on the
+built Worker, and the OpenAPI file names no `contractReadKey` scheme.
 
 A route that answers something else to an empty call, such as a public route that checks its body
 before it does anything, states the status in `smoke.answers`, by route name and caller:

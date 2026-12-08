@@ -154,6 +154,12 @@ export const run = async (argv: readonly string[], root: string): Promise<number
         await readFile(join(root, "contract", "generated", "contract.json"), "utf8"),
       );
       const bundled = ContractSchema.parse(generated);
+      /**
+       * A contract route that sets no `ownKey` answers anyone, so what it shows a public caller is the
+       * service's choice: the body its route declares for 200, which may hold less than the contract.
+       * The internal caller, and a public caller with the key, still read the whole contract.
+       */
+      const publicContractCheck = internalBodyCheck(api.routes.contract, 200) ?? (() => false);
       const contractCall = async (
         entry: Entry,
         label: string,
@@ -168,22 +174,24 @@ export const run = async (argv: readonly string[], root: string): Promise<number
           text,
           expected,
           expected === 200
-            ? (body) => {
-                const parsed = ContractBodySchema.safeParse(body);
-                return (
-                  parsed.success &&
-                  parsed.data.service !== "" &&
-                  isDeepStrictEqual(
-                    {
-                      events: parsed.data.events,
-                      api: parsed.data.api,
-                      subscriptions: parsed.data.subscriptions,
-                      reads: parsed.data.reads,
-                    },
-                    bundled,
-                  )
-                );
-              }
+            ? entry === "public" && ownKey === undefined
+              ? publicContractCheck
+              : (body) => {
+                  const parsed = ContractBodySchema.safeParse(body);
+                  return (
+                    parsed.success &&
+                    parsed.data.service !== "" &&
+                    isDeepStrictEqual(
+                      {
+                        events: parsed.data.events,
+                        api: parsed.data.api,
+                        subscriptions: parsed.data.subscriptions,
+                        reads: parsed.data.reads,
+                      },
+                      bundled,
+                    )
+                  );
+                }
             : (body) => isDeepStrictEqual(body, refusedContract),
         );
       };

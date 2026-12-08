@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import type { Route } from "../src/core/schemas/route.ts";
 import { run } from "../src/gates/smoke.ts";
 import { startBuiltWorker } from "../src/lib/built-worker.ts";
@@ -237,5 +238,53 @@ describe("the smoke of a service whose contract route sets no ownKey", () => {
     expect(ran.stderr).toContain(
       "GET /contract (contract) as a public caller with no key answered a body the contract refuses",
     );
+  });
+});
+
+/** A keyless contract route that shows a public caller less than the contract: its name, version and reads. */
+const narrowContract = {
+  ...keylessContract,
+  responses: {
+    200: z
+      .object({ service: z.string(), version: z.string(), reads: z.array(z.unknown()) })
+      .strict(),
+  },
+} as const satisfies Route;
+
+const narrowBody = { service: "example-service", version: "v1", reads: [] };
+
+describe("the smoke of a keyless contract route that declares a narrow public body", () => {
+  it("reads the public body with the route's 200 schema, and the internal one as the whole contract", async () => {
+    await standIn((entry) => (entry === "public" ? { status: 200, body: narrowBody } : opened()));
+    const root = await serviceWith();
+    const ran = await smokeOf(narrowContract, root);
+    expect(ran.stderr).toBe("");
+    expect(ran.code).toBe(0);
+    expect(lines(ran.stdout)).toContain(
+      "PASS GET /contract (contract) as a public caller with no key answered 200, expected 200",
+    );
+  });
+
+  it("fails a public body the route's 200 schema refuses", async () => {
+    await standIn((entry) =>
+      entry === "public" ? { status: 200, body: { ...narrowBody, events: [] } } : opened(),
+    );
+    const root = await serviceWith();
+    const ran = await smokeOf(narrowContract, root);
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).toContain(
+      "GET /contract (contract) as a public caller with no key answered a body the contract refuses",
+    );
+  });
+
+  it("still fails an internal answer that is not the whole contract", async () => {
+    await standIn(() => ({ status: 200, body: narrowBody }));
+    const root = await serviceWith();
+    const ran = await smokeOf(narrowContract, root);
+    expect(ran.code).toBe(1);
+    expect(ran.stderr).toContain(
+      "GET /contract (contract) as an internal caller with no key answered a body the contract refuses",
+    );
+    expect(ran.stderr).not.toContain("as a public caller with no key answered a body");
   });
 });
