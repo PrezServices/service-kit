@@ -6,6 +6,7 @@ import {
   apiKeys,
   deadLetters,
   deliveries,
+  effects,
   inbox,
   outbox,
   prunedThrough,
@@ -48,6 +49,7 @@ export const applyMigrations = (): Promise<void> => applyD1Migrations(config.db,
 export const emptyTables = async (): Promise<void> => {
   await database.delete(apiKeys);
   await database.delete(deliveries);
+  await database.delete(effects);
   await database.delete(inbox);
   await database.delete(deadLetters);
   await database.delete(outbox);

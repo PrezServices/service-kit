@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { EffectRedrive } from "../core/events/effects.ts";
 import { mintApiKey } from "../core/http/api-keys.ts";
 import { systemClock } from "../core/jobs/clock.ts";
 import { createIds, systemRandomBytes } from "../core/shared/ids.ts";
@@ -10,17 +11,24 @@ import {
   keysOf,
   listKeysSql,
   oneLine,
+  redriveEffectsSql,
   revokeKeySql,
   rowsOf,
+  sinceOf,
 } from "./admin-sql.ts";
 
 /**
- * The operator's tool for the API keys a service's operator routes accept. It runs SQL through
- * `wrangler d1 execute DB` in the service: against the local database unless passed `--remote`.
+ * The operator's tool for the API keys a service's operator routes accept, and for the effects the
+ * relay gave up on. It runs SQL through `wrangler d1 execute DB` in the service: against the local
+ * database unless passed `--remote`.
  *
  *   service-kit admin keys create <name>   makes a key and prints it once
  *   service-kit admin keys revoke <keyId>  stops a key working
  *   service-kit admin keys list            one line per key, never its secret
+ *   service-kit admin redrive-effects      sets dead effects back to pending, so the relay sends
+ *                                          them again with the same key; `--effect <name>` limits
+ *                                          it to one effect and `--since <date>` to the effects
+ *                                          created at that time or later
  *
  * Exit codes: 0 done, 1 it could not be done, 2 the command line was wrong.
  */
@@ -107,10 +115,33 @@ const listKeys = (root: string, target: Target): string =>
     .map((key) => keyLine(key))
     .join("\n");
 
-const parseCommand = (args: readonly string[]): { target: Target; words: readonly string[] } => {
+const redriveEffects = (root: string, target: Target, filter: EffectRedrive): string => {
+  const rows = execute(root, target, redriveEffectsSql(filter, systemClock.now()));
+  return `Set ${rows.length} dead effects back to pending.`;
+};
+
+interface Command {
+  readonly target: Target;
+  readonly words: readonly string[];
+  /** What `--effect` and `--since` named. Only `redrive-effects` takes them. */
+  readonly filter: EffectRedrive;
+}
+
+const parseCommand = (args: readonly string[]): Command => {
   try {
-    const { target, positionals } = parseTarget(args);
-    return { target, words: positionals };
+    const { target, positionals, options } = parseTarget(args, ["effect", "since"]);
+    const { effect, since } = options;
+    if (effect === "") {
+      throw new Error("--effect needs the name of an effect.");
+    }
+    return {
+      target,
+      words: positionals,
+      filter: {
+        ...(effect === undefined ? {} : { effect }),
+        ...(since === undefined ? {} : { since: sinceOf(since) }),
+      },
+    };
   } catch (error) {
     throw new Stop(`${error instanceof Error ? error.message : String(error)}\n${usage}`, 2);
   }
@@ -119,9 +150,12 @@ const parseCommand = (args: readonly string[]): { target: Target; words: readonl
 const badUsage = (): Stop => new Stop(usage, 2);
 
 const dispatch = (root: string, args: readonly string[]): string | Promise<string> => {
-  const { target, words } = parseCommand(args);
+  const { target, words, filter } = parseCommand(args);
   const [group, action, value, ...extra] = words;
-  if (group !== "keys" || extra.length > 0) {
+  if (group === "redrive-effects" && action === undefined) {
+    return redriveEffects(root, target, filter);
+  }
+  if (group !== "keys" || extra.length > 0 || Object.keys(filter).length > 0) {
     throw badUsage();
   }
   if (action === "list" && value === undefined) {

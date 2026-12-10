@@ -1,7 +1,8 @@
 /**
  * Where each module of the kit's `core/` went in 0.15.0. A key is the old module id, the path after
  * `@prez.services/service-kit/core/`, and its value is the new one. The map is closed: it names every
- * module 0.14.1 shipped under `core/`, so a path it does not name was never a module of the kit.
+ * module 0.14.1 shipped under `core/`, so a path it does not name was never a module of 0.14.1. A
+ * module written since has no old path and no entry.
  * `service-kit rewrite-core-imports` rewrites a service's imports from it, and the tests read it to
  * prove the move: each new id is a file of `src/core/`, no new id is also an old one, and the
  * CHANGELOG table lists each pair.

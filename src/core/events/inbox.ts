@@ -1,4 +1,5 @@
 import type { Timestamp, Ulid } from "../schemas/brands.ts";
+import type { EffectDraft } from "./effects.ts";
 import type { ProjectionWrite } from "./projection.ts";
 
 /**
@@ -24,12 +25,14 @@ type Claimed = "applied" | "duplicate";
  * The subscriber's inbox and its projections, written in one step. `apply` claims the event for
  * `(source, eventId)` and, only when the claim is new, writes `write` to its projection table:
  * inserted when the subject has no row, replaced when the row's `seq` is lower than the write's,
- * and left as it is otherwise. The claim and the write are stored together or not at all, and a
- * second `apply` for the same event writes nothing, however many run at once. It throws when the
- * store cannot take the step, and then nothing was stored.
+ * and left as it is otherwise. In the same step it stores `effects`, one `pending` row for each,
+ * due at `claim.claimedAt`, unless a row with the same key `(source, eventId, effect)` is already
+ * stored, which a replay after a rebuild finds. The claim, the write and the effects are stored
+ * together or not at all, and a second `apply` for the same event stores nothing, however many run
+ * at once. It throws when the store cannot take the step, and then nothing was stored.
  */
 export interface Inbox {
-  apply(claim: Claim, write: ProjectionWrite): Promise<Claimed>;
+  apply(claim: Claim, write: ProjectionWrite, effects?: readonly EffectDraft[]): Promise<Claimed>;
 }
 
 /**
@@ -40,7 +43,8 @@ export interface RebuildInbox extends Inbox {
   /**
    * Deletes every claim of `source` and every row of `tables`, in one step: either both are gone or
    * neither is. The claims go with the rows because a claim with no row would make the replay of
-   * its event a duplicate that writes nothing, and the row would never come back. It throws, and
+   * its event a duplicate that writes nothing, and the row would never come back. The effects stay:
+   * a replayed event finds its row by key and does not send its effect twice. It throws, and
    * deletes nothing, when a table is not one the inbox keeps.
    */
   wipe(source: string, tables: readonly string[]): Promise<void>;

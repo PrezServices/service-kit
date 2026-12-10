@@ -11,12 +11,15 @@ import { parseApiKey } from "../../src/core/http/api-keys.ts";
 import { systemClock } from "../../src/core/jobs/clock.ts";
 import { TimestampSchema, UlidSchema } from "../../src/core/schemas/brands.ts";
 import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
+import { memoryEffectsHarness } from "../support/effects-harness.ts";
 import { testSource, unsubscribed } from "../support/outbox.ts";
 import { probeProjection } from "../support/probe.ts";
 import { apiKeysSuite } from "./api-keys.suite.ts";
 import { clockSuite } from "./clock.suite.ts";
 import { deadLettersSuite } from "./dead-letters.suite.ts";
 import { deliverySuite } from "./delivery.suite.ts";
+import { effectFlowSuite } from "./effect-flow.suite.ts";
+import { effectsSuite } from "./effects.suite.ts";
 import { eventFeedSuite } from "./event-feed.suite.ts";
 import { feedWindowSuite } from "./feed-window.suite.ts";
 import { idsSuite } from "./ids.suite.ts";
@@ -99,6 +102,9 @@ inboxSuite("memory", () => {
     claimed: () => Promise.resolve(inbox.claimed()),
   };
 });
+
+effectsSuite("memory", memoryEffectsHarness);
+effectFlowSuite("memory", memoryEffectsHarness);
 
 deadLettersSuite("memory", () => {
   const deadLetters = createMemoryDeadLetters();

@@ -473,14 +473,14 @@ describe("the schema parity check, run on the fixture service", () => {
   it("passes on the schemas and mirrors this package ships, and the service's own", async () => {
     const { io, heard } = collect();
     const status = await main(fixtureService, io, shippedTables);
-    expect(heard()).toContain("9 tables");
+    expect(heard()).toContain("10 tables");
     expect(status).toBe(0);
   });
 
   it("passes on the schemas of a service, run as the command from a folder below its root", () => {
     const root = fixture({});
     const run = serviceKit("schema-parity", [], { cwd: join(root, "src", "adapters") });
-    expect(run.stdout).toContain("9 tables");
+    expect(run.stdout).toContain("10 tables");
     expect(run.status).toBe(0);
   });
 
@@ -488,7 +488,7 @@ describe("the schema parity check, run on the fixture service", () => {
     const { io, heard } = collect();
     const without = await main(fixtureService, io);
     expect(without).toBe(0);
-    expect(heard()).toContain("9 tables");
+    expect(heard()).toContain("10 tables");
   });
 
   it("refuses a column dropped from the kit's mirror", async () => {
@@ -550,7 +550,7 @@ describe("the schema-parity run, as the CLI calls it", () => {
   it("compares the schemas of the root it is given, and says on stdout how many tables it found", async () => {
     expect(await captured(() => runSchemaParity([], fixture({})))).toEqual({
       code: 0,
-      stdout: parityLine(9),
+      stdout: parityLine(10),
       stderr: "",
     });
   });
@@ -559,18 +559,18 @@ describe("the schema-parity run, as the CLI calls it", () => {
     const service = fixture({});
     expect(await captured(() => runSchemaParity(["--root", service], emptyFolder()))).toEqual({
       code: 0,
-      stdout: parityLine(9),
+      stdout: parityLine(10),
       stderr: "",
     });
     expect(
       await captured(() => runSchemaParity(["--root", basename(service)], dirname(service))),
-    ).toEqual({ code: 0, stdout: parityLine(9), stderr: "" });
+    ).toEqual({ code: 0, stdout: parityLine(10), stderr: "" });
   });
 
   it("holds the kit's own tables alone when the root has no schema files", async () => {
     expect(await captured(() => runSchemaParity([], emptyFolder()))).toEqual({
       code: 0,
-      stdout: parityLine(8),
+      stdout: parityLine(9),
       stderr: "",
     });
   });
@@ -582,7 +582,7 @@ describe("the schema-parity run, as the CLI calls it", () => {
     });
     expect(await captured(() => runSchemaParity([], root))).toEqual({
       code: 0,
-      stdout: parityLine(9),
+      stdout: parityLine(10),
       stderr: "",
     });
   });

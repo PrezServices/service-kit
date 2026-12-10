@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
-import { parseArgs } from "node:util";
+import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 
 /** The database a command runs against: the local one Wrangler keeps under `.wrangler`, or the remote one. */
 export interface Target {
@@ -12,29 +12,42 @@ export interface Target {
 export interface Parsed {
   readonly target: Target;
   readonly positionals: readonly string[];
+  /** The value of each extra option the command asked for and the line gave. */
+  readonly options: Readonly<Record<string, string>>;
 }
 
 /**
- * Reads `--remote` and `--persist-to <folder>` out of `args`. A script runs against the local
- * database unless it is passed `--remote`, so a command typed without thinking cannot reach the
- * remote one.
+ * Reads `--remote` and `--persist-to <folder>` out of `args`, and the options named in `extra`, each
+ * of which takes a value. A script runs against the local database unless it is passed `--remote`,
+ * so a command typed without thinking cannot reach the remote one. Any other option is an error.
  */
-export const parseTarget = (args: readonly string[]): Parsed => {
-  const { values, positionals } = parseArgs({
-    args: [...args],
-    allowPositionals: true,
-    options: { remote: { type: "boolean" }, "persist-to": { type: "string" } },
-  });
-  const remote = values.remote === true;
-  const persistTo = values["persist-to"];
+export const parseTarget = (args: readonly string[], extra: readonly string[] = []): Parsed => {
+  const options: ParseArgsOptionsConfig = {
+    remote: { type: "boolean" },
+    "persist-to": { type: "string" },
+    ...Object.fromEntries(extra.map((name) => [name, { type: "string" }])),
+  };
+  const { values, positionals } = parseArgs({ args: [...args], allowPositionals: true, options });
+  const remote = values["remote"] === true;
+  const persistTo = textOf(values["persist-to"]);
   if (remote && persistTo !== undefined) {
     throw new Error("--persist-to names a local database folder, so it cannot go with --remote.");
   }
   return {
     target: { remote, persistTo: persistTo === undefined ? undefined : resolve(persistTo) },
     positionals,
+    options: Object.fromEntries(
+      extra.flatMap((name) => {
+        const value = textOf(values[name]);
+        return value === undefined ? [] : [[name, value]];
+      }),
+    ),
   };
 };
+
+/** `value` when it is text. An option declared as a string is text or missing, never anything else. */
+const textOf = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : undefined;
 
 /** The flags that point `wrangler d1` at `target`. */
 export const targetFlags = (target: Target): string[] => [

@@ -105,7 +105,7 @@ export const commands: readonly Command[] = [
   },
   {
     name: "admin",
-    summary: "keys create, revoke or list: the operator's tool for API keys",
+    summary: "keys create, revoke or list, and redrive-effects: the operator's tool",
     usage: usages.admin,
     load: () => import("../ops/admin.ts"),
   },

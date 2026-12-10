@@ -6,7 +6,13 @@ import type { Database } from "../../src/core/adapters/d1/database.ts";
 import { createD1DeadLetters } from "../../src/core/adapters/d1/dead-letters.ts";
 import { createD1Inbox } from "../../src/core/adapters/d1/inbox.ts";
 import { createD1Outbox, feedHead } from "../../src/core/adapters/d1/outbox.ts";
-import { apiKeys, deadLetters, inbox, webhookLog } from "../../src/core/adapters/d1/schema.ts";
+import {
+  apiKeys,
+  deadLetters,
+  effects,
+  inbox,
+  webhookLog,
+} from "../../src/core/adapters/d1/schema.ts";
 import { createD1WebhookLog } from "../../src/core/adapters/d1/webhook-log.ts";
 import type { EventDraft } from "../../src/core/events/outbox.ts";
 import { mintApiKey } from "../../src/core/http/api-keys.ts";
@@ -16,11 +22,14 @@ import { createIds, systemRandomBytes } from "../../src/core/shared/ids.ts";
 import { apiKeysSuite } from "../ports/api-keys.suite.ts";
 import { deadLettersSuite } from "../ports/dead-letters.suite.ts";
 import { deliverySuite } from "../ports/delivery.suite.ts";
+import { effectFlowSuite } from "../ports/effect-flow.suite.ts";
+import { effectsSuite } from "../ports/effects.suite.ts";
 import { eventFeedSuite } from "../ports/event-feed.suite.ts";
 import { feedWindowSuite } from "../ports/feed-window.suite.ts";
 import { inboxSuite } from "../ports/inbox.suite.ts";
 import { versionsSuite } from "../ports/versions.suite.ts";
 import { webhookLogSuite } from "../ports/webhook-log.suite.ts";
+import { d1EffectsHarness } from "./effects-harness.ts";
 import { testSource, unsubscribed } from "./outbox.ts";
 
 /**
@@ -143,7 +152,34 @@ export const d1PortSuites = (name: string, { database, probeOrder }: D1SuiteOpti
       expect(await database.select().from(inbox)).toEqual([]);
       expect(await d1Inbox.apply(claim, write)).toBe("applied");
     });
+
+    it("rolls the effects back with the claim when the write fails after them", async () => {
+      const claim = {
+        source: "alpha",
+        eventId: UlidSchema.parse("01JE0000000000000000000001"),
+        attempt: UlidSchema.parse("01JA0000000000000000000001"),
+        claimedAt: TimestampSchema.parse("2026-11-27T12:00:00.000Z"),
+      };
+      const write = {
+        table: "probe",
+        id: UlidSchema.parse("01JZ0000000000000000000001"),
+        seq: Number.NaN,
+        deleted: false,
+        fields: { name: "Ana", email: null, score: 1 },
+      };
+      const d1Inbox = createD1Inbox(database);
+      const draft = { effect: "welcome", target: "mail", body: { to: "ana" } };
+      await expect(d1Inbox.apply(claim, write, [draft])).rejects.toThrow();
+      expect(await database.select().from(effects)).toEqual([]);
+      expect(await d1Inbox.apply(claim, { ...write, seq: 1 }, [draft])).toBe("applied");
+      expect(await database.select().from(effects)).toHaveLength(1);
+    });
   });
+
+  const effectsHarness = () => d1EffectsHarness(database, probeOrder);
+
+  effectsSuite(name, effectsHarness);
+  effectFlowSuite(name, effectsHarness);
 
   deadLettersSuite(name, () => ({
     deadLetters: createD1DeadLetters(database),
