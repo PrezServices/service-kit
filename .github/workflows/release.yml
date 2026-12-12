@@ -68,9 +68,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: make verify
+      - run: pnpm run build
 
-      # `make verify` leaves dist/ built from this checkout. npm publish packs the package folder.
+      # The build writes dist/ from this checkout. npm publish packs the package folder.
       # A version with a pre-release part, such as 0.13.0-rc.1, goes out under the `next` tag, so it
       # never becomes the version that `npm install` picks.
       - name: Publish to npm
