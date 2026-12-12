@@ -1,0 +1,26 @@
+#!/bin/sh
+# Wires .githooks/pre-push (the local verification gate) into this clone.
+# Every worktree shares the installed hook. Safe to re-run. Any pre-push hook
+# that was already installed keeps running after the gate as pre-push.chained.
+set -eu
+case "$(git config core.hooksPath || true)" in
+  .githooks|.githooks/) echo "verify-gate: already active through core.hooksPath"; exit 0 ;;
+esac
+hooks=$(git rev-parse --path-format=absolute --git-path hooks)
+mkdir -p "$hooks"
+target="$hooks/pre-push"
+if [ -f "$target" ] && ! grep -q 'verify-gate shim' "$target"; then
+  mv "$target" "$hooks/pre-push.chained"
+fi
+cat > "$target" <<'SHIM'
+#!/bin/sh
+# verify-gate shim: runs the committed .githooks/pre-push of this checkout
+top=$(git rev-parse --show-toplevel) || exit 1
+if [ ! -f "$top/.githooks/pre-push" ]; then
+  echo "verify-gate: this checkout has no .githooks/pre-push; rebase on the default branch first" >&2
+  exit 1
+fi
+exec sh "$top/.githooks/pre-push" "$@"
+SHIM
+chmod +x "$target"
+echo "verify-gate: installed $target"

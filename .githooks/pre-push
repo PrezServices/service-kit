@@ -1,0 +1,72 @@
+#!/bin/sh
+# verify-gate: GitHub Actions no longer runs verification, so every commit
+# pushed from this clone must pass VERIFY_CMD locally first. Passing commits
+# are recorded in <git-common-dir>/verified-shas (untracked, shared by every
+# worktree of this clone), so a verified commit pushes instantly.
+#
+#   sh .githooks/pre-push --verify   verify HEAD now and record it if it passes
+#   sh .githooks/install             wire this hook into a fresh clone
+#
+# There is deliberately no bypass switch.
+VERIFY_CMD='make verify'
+
+set -u
+ZERO=0000000000000000000000000000000000000000
+top=$(git rev-parse --show-toplevel) || exit 1
+common=$(git rev-parse --path-format=absolute --git-common-dir) || exit 1
+hooks=$(git rev-parse --path-format=absolute --git-path hooks) || exit 1
+stamps="$common/verified-shas"
+
+clean() { git -C "$top" diff --quiet && git -C "$top" diff --cached --quiet; }
+stamped() { [ -f "$stamps" ] && grep -qx "$1" "$stamps"; }
+
+verify_head() {
+  vh=$(git -C "$top" rev-parse HEAD) || return 1
+  if stamped "$vh"; then echo "verify-gate: $vh is already verified" >&2; return 0; fi
+  if ! clean; then
+    echo "verify-gate: uncommitted tracked changes; commit or stash them, then verify" >&2
+    return 1
+  fi
+  echo "verify-gate: running '$VERIFY_CMD' on $vh" >&2
+  if ! (cd "$top" && sh -c "$VERIFY_CMD") </dev/null >&2; then
+    echo "verify-gate: '$VERIFY_CMD' failed on $vh; fix it before pushing" >&2
+    return 1
+  fi
+  if ! clean || [ "$(git -C "$top" rev-parse HEAD)" != "$vh" ]; then
+    echo "verify-gate: tracked files or HEAD changed during verification; commit and verify again" >&2
+    return 1
+  fi
+  echo "$vh" >> "$stamps"
+  echo "verify-gate: verified $vh" >&2
+}
+
+if [ "${1:-}" = "--verify" ]; then
+  verify_head
+  exit $?
+fi
+
+input=$(cat)
+head=$(git -C "$top" rev-parse HEAD)
+rc=0
+while read -r lref lsha rref rsha; do
+  [ -n "${lsha:-}" ] || continue
+  [ "$lsha" = "$ZERO" ] && continue
+  sha=$(git rev-parse -q --verify "$lsha^{commit}") || continue
+  stamped "$sha" && continue
+  if [ "$sha" = "$head" ]; then
+    verify_head || rc=1
+  else
+    echo "verify-gate: $lref ($sha) is not verified; check it out and run 'sh .githooks/pre-push --verify' ($VERIFY_CMD) first" >&2
+    rc=1
+  fi
+done <<EOF
+$input
+EOF
+if [ "$rc" -ne 0 ]; then
+  echo "verify-gate: push blocked" >&2
+  exit 1
+fi
+if [ -f "$hooks/pre-push.chained" ]; then
+  printf '%s\n' "$input" | sh "$hooks/pre-push.chained" "$@" || exit $?
+fi
+exit 0
