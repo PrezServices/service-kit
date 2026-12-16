@@ -19,9 +19,10 @@ import {
  * Types map one to one and are chosen so the same bound values work on both:
  * - `text` stays `text`. Every timestamp is an ISO-8601 UTC text, which sorts and compares as text
  *   on both, so no column is a `timestamptz`.
- * - `integer` stays `integer`, which holds 32 bits where SQLite's holds 64, with two exceptions
- *   that grow without bound: `outbox.pos` and `deliveries.event_pos` are `bigint`, read as a JS
- *   number. `service-kit schema-parity` lists them as the only exceptions.
+ * - `integer` stays `integer`, which holds 32 bits where SQLite's holds 64, with the exceptions
+ *   that hold a `pos`, which grows without bound: `outbox.pos`, `deliveries.event_pos`,
+ *   `pruned_through.pos` and `read_versions.pending_after` are `bigint`, read as a JS number.
+ *   `service-kit schema-parity` lists them as the only exceptions.
  * - `webhook_log.signature_ok` stays an `integer` 0 or 1, not a `boolean`, because the adapter binds
  *   a number and Postgres does not take a number for a `boolean`.
  *
@@ -101,7 +102,7 @@ export const readVersions = pgTable(
     type: text("type").notNull(),
     version: integer("version"),
     pendingVersion: integer("pending_version"),
-    pendingAfter: integer("pending_after").notNull().default(0),
+    pendingAfter: bigint("pending_after", { mode: "number" }).notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.source, table.type] })],
 );

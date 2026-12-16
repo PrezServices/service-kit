@@ -28,7 +28,8 @@ export interface ReadVersions {
   rows(source: string, types: readonly string[]): Promise<readonly ReadVersionRow[]>;
   /**
    * Stores each read's version as the one caught up at and clears its cursor, in one step. A
-   * version never lowers a saved one, so a run of an older deploy that ends late changes nothing.
+   * version never lowers a saved one, so a run of an older deploy that ends late leaves the saved
+   * version as it is, but it still clears the cursor, even a newer one, which costs only a reread.
    * A subscriber that rebuilt from a snapshot calls it too, because the snapshot holds the state
    * the events it could not read would have given.
    */

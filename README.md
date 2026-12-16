@@ -217,7 +217,10 @@ by hand after a switch:
   start, and does nothing when every type's saved version is the one it reads: the feed is not read.
 - A type whose saved version is older, or that has no row, is caught up from the stored cursor, or
   from the start of the feed when none is stored for that version. A subscriber's first run has no
-  row, so it rereads the feed once.
+  row, so it rereads the feed once. That holds for a subscriber that already runs: it has no rows
+  after the upgrade, so its first run rereads its whole feed. On a publisher that pruned, that run
+  stops `pruned` on every tick until the service rebuilds from a snapshot and calls
+  `store.save(source, reads)`.
 - The saved version is written only when the reread reaches the end of the feed. A run that stops
   at its budget, at a `retryable` event or at a feed error stores the position it reached and goes
   on from it the next time, and a run that was killed starts from the position the run before it

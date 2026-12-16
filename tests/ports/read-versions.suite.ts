@@ -46,6 +46,15 @@ export const readVersionsSuite = (name: string, make: () => ReadVersionsHarness)
       ]);
     });
 
+    it("keeps a cursor past the 32 bits of an integer", async () => {
+      const { store } = make();
+      const after = 2 ** 31 + 1;
+      await store.keep("alpha", [{ type: created, version: 2 }], after);
+      expect(await store.rows("alpha", [created])).toEqual([
+        { type: created, saved: undefined, pending: { version: 2, after } },
+      ]);
+    });
+
     it("clears the cursor when it saves the version", async () => {
       const { store } = make();
       await store.keep("alpha", [{ type: created, version: 2 }], 500);

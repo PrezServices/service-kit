@@ -1,5 +1,5 @@
 {
-  "id": "99829fd6-d17f-48e0-ab21-253c0caaa907",
+  "id": "785d10a3-15c0-4020-89d7-aa871b9ed716",
   "prevId": "3964ba72-1878-4643-b56d-e608aa2139c8",
   "version": "7",
   "dialect": "postgresql",
@@ -490,7 +490,7 @@
         },
         "pending_after": {
           "name": "pending_after",
-          "type": "integer",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": true,
           "default": 0

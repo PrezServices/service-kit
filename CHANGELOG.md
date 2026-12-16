@@ -40,14 +40,24 @@ Raise `@prez.services/service-kit` to 0.17.0.
    reads it is given, and call it from the cron or the Worker's start:
 
    ```ts
+   const store = createD1ReadVersions(db);
    const catchUp = createVersionCatchUp({
      source: "people",
      reads,
-     store: createD1ReadVersions(db),
+     store,
      backfillFor: (due) => createBackfill({ feed: createFeedReader(env.PEOPLE, due), handle }),
    });
-   await catchUp(log);
+   const { due, run } = await catchUp(log);
+   if (run?.stopped.by === "pruned") {
+     await rebuildFromSnapshot(); // the service's own rebuild
+     await store.save("people", due);
+   }
    ```
+
+   A service that already runs has no `read_versions` rows after the migration, so the first run
+   after the upgrade rereads its whole feed, as for a switch. On a publisher that pruned its
+   outbox, that run stops `pruned` on every tick, and nothing is saved, until the service rebuilds
+   from a snapshot and calls `store.save`, as the snippet does.
 
 ## 0.16.0
 
