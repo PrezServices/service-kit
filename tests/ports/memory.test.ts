@@ -5,6 +5,7 @@ import { createMemoryDeadLetters } from "../../src/core/adapters/memory/dead-let
 import { createMemoryInbox } from "../../src/core/adapters/memory/inbox.ts";
 import { createMemoryOutbox } from "../../src/core/adapters/memory/outbox.ts";
 import { createMemoryRateLimit } from "../../src/core/adapters/memory/rate-limit.ts";
+import { createMemoryReadVersions } from "../../src/core/adapters/memory/read-versions.ts";
 import { createMemoryWebhookLog } from "../../src/core/adapters/memory/webhook-log.ts";
 import type { EventDraft } from "../../src/core/events/outbox.ts";
 import { parseApiKey } from "../../src/core/http/api-keys.ts";
@@ -25,6 +26,7 @@ import { feedWindowSuite } from "./feed-window.suite.ts";
 import { idsSuite } from "./ids.suite.ts";
 import { inboxSuite } from "./inbox.suite.ts";
 import { rateLimitSuite } from "./rate-limit.suite.ts";
+import { readVersionsSuite } from "./read-versions.suite.ts";
 import { versionsSuite } from "./versions.suite.ts";
 import { webhookLogSuite } from "./webhook-log.suite.ts";
 
@@ -105,6 +107,8 @@ inboxSuite("memory", () => {
 
 effectsSuite("memory", memoryEffectsHarness);
 effectFlowSuite("memory", memoryEffectsHarness);
+
+readVersionsSuite("memory", () => ({ store: createMemoryReadVersions() }));
 
 deadLettersSuite("memory", () => {
   const deadLetters = createMemoryDeadLetters();

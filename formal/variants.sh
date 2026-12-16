@@ -84,6 +84,10 @@ variant EventDelivery NothingLostSilently Unread claim '' '' \
   'a consumer that claims the copy of a version it does not read before it acks it'
 variant EventDelivery NothingLostSilently Catchup none '' '' \
   'a switch with no catch-up: the copy of the version that was read is acked by the code that did not read it'
+variant EventDelivery NothingLostSilently Catchup save-first '' '' \
+  'a catch-up that saves the version it reads before it rereads the feed, so a kill leaves nothing to resume'
+variant EventDelivery NothingLostSilently Catchup no-restart '' '' \
+  'a catch-up that nothing runs again once it was killed'
 variant EventDelivery NothingLostSilently Cutover any '' '' \
   'a switch while events written before the window are still on the queue, which have no version 2 copy'
 variant EventDelivery NothingLostSilently Retire any '' '' \

@@ -23,6 +23,8 @@
     "src/core/adapters/memory/*.ts",
     "src/core/adapters/workers/*.ts",
     "src/core/events/backfill.ts",
+    "src/core/events/version-catch-up.ts",
+    "src/core/adapters/d1/read-versions.ts",
     "src/core/events/backoff.ts",
     "src/core/jobs/clock.ts",
     "src/core/events/delivery.ts",

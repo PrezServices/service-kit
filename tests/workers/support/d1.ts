@@ -10,6 +10,7 @@ import {
   inbox,
   outbox,
   prunedThrough,
+  readVersions,
   webhookClaims,
   webhookLog,
 } from "../../../src/core/adapters/d1/schema.ts";
@@ -54,6 +55,7 @@ export const emptyTables = async (): Promise<void> => {
   await database.delete(deadLetters);
   await database.delete(outbox);
   await database.delete(prunedThrough);
+  await database.delete(readVersions);
   await database.delete(webhookLog);
   await database.delete(webhookClaims);
 };

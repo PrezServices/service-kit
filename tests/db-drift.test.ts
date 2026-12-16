@@ -88,7 +88,7 @@ const migrationFiles = (root: string, folder = "d1"): string[] =>
     left.localeCompare(right, "en"),
   );
 
-const shipped = ["0000_fixture.sql", "0001_effects.sql", "meta"];
+const shipped = ["0000_fixture.sql", "0001_effects.sql", "0002_read_versions.sql", "meta"];
 
 /** The number drizzle-kit gives the next migration: one after the last file of `shipped`. */
 const nextNumber = String(shipped.length - 1).padStart(4, "0");

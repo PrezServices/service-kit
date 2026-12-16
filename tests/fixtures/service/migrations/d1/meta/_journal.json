@@ -15,6 +15,13 @@
       "when": 1796767397404,
       "tag": "0001_effects",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797444895158,
+      "tag": "0002_read_versions",
+      "breakpoints": true
     }
   ]
 }

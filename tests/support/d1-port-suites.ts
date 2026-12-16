@@ -6,6 +6,7 @@ import type { Database } from "../../src/core/adapters/d1/database.ts";
 import { createD1DeadLetters } from "../../src/core/adapters/d1/dead-letters.ts";
 import { createD1Inbox } from "../../src/core/adapters/d1/inbox.ts";
 import { createD1Outbox, feedHead } from "../../src/core/adapters/d1/outbox.ts";
+import { createD1ReadVersions } from "../../src/core/adapters/d1/read-versions.ts";
 import {
   apiKeys,
   deadLetters,
@@ -27,6 +28,7 @@ import { effectsSuite } from "../ports/effects.suite.ts";
 import { eventFeedSuite } from "../ports/event-feed.suite.ts";
 import { feedWindowSuite } from "../ports/feed-window.suite.ts";
 import { inboxSuite } from "../ports/inbox.suite.ts";
+import { readVersionsSuite } from "../ports/read-versions.suite.ts";
 import { versionsSuite } from "../ports/versions.suite.ts";
 import { webhookLogSuite } from "../ports/webhook-log.suite.ts";
 import { d1EffectsHarness } from "./effects-harness.ts";
@@ -180,6 +182,8 @@ export const d1PortSuites = (name: string, { database, probeOrder }: D1SuiteOpti
 
   effectsSuite(name, effectsHarness);
   effectFlowSuite(name, effectsHarness);
+
+  readVersionsSuite(name, () => ({ store: createD1ReadVersions(database) }));
 
   deadLettersSuite(name, () => ({
     deadLetters: createD1DeadLetters(database),

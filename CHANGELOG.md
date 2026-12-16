@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.17.0
+
+A subscriber that switches to the next version of an event type rereads the feed at that version by
+itself. Until now a service had to run the backfill again by hand after the switch: a publisher that
+serves two versions sends each event twice, and a copy that was acked unread before the switch and
+its twin acked unread after it left the event unapplied. Nothing changes for a subscriber that does
+not call the new job, except that its database gains one table.
+
+### Added
+
+- The `read_versions` table, in `adapters/d1/schema` and `adapters/d1/schema.pg`: one row for each
+  `(source, type)`, with the version a catch-up last finished at and, for a catch-up that stopped
+  before the end of the feed, the version it was reading and the `pos` it reached.
+- `core/events/read-versions`, the port of that table, with `createD1ReadVersions` and
+  `createMemoryReadVersions` behind it. `save` never lowers a saved version, and `keep` stores a
+  cursor and never touches the saved version.
+- `core/events/version-catch-up`: `createVersionCatchUp({ source, reads, store, backfillFor })`. A
+  run picks the reads whose saved version is older than the one configured, or missing, and does
+  nothing, with no read of the feed, when there are none. Otherwise it runs the backfill for them
+  from the stored cursor, and from the start of the feed when the cursor was kept for another
+  version. At the end of the feed it saves the versions and clears the cursor; on `budget`,
+  `retryable` or `feed` it saves the cursor and leaves the version; on `pruned` it saves nothing and
+  returns the stop for the caller to rebuild. A type with no row counts as a switch, so a
+  subscriber's first run rereads the feed once.
+- The model `formal/EventDelivery.tla` splits the switch into the deploy, which sets the version the
+  subscriber reads, and a catch-up that can be killed at any step and restarts from a stored cursor.
+  `formal/variants.sh` shows that saving the version before the reread, and never restarting a killed
+  catch-up, each lose an event.
+
+### Upgrading a service
+
+Raise `@prez.services/service-kit` to 0.17.0.
+
+1. Run `pnpm exec service-kit db-drift`. It fails on the new `read_versions` table and prints the
+   migration Drizzle would write. Generate it with the service's own `drizzle-kit` scripts, for D1
+   and for Postgres if the service has one, commit it, and apply it with `service-kit migrate`.
+2. To catch up after a switch, build the job with the store and a backfill over a feed reader for the
+   reads it is given, and call it from the cron or the Worker's start:
+
+   ```ts
+   const store = createD1ReadVersions(db);
+   const catchUp = createVersionCatchUp({
+     source: "people",
+     reads,
+     store,
+     backfillFor: (due) => createBackfill({ feed: createFeedReader(env.PEOPLE, due), handle }),
+   });
+   const { due, run } = await catchUp(log);
+   if (run?.stopped.by === "pruned") {
+     await rebuildFromSnapshot(); // the service's own rebuild
+     await store.save("people", due);
+   }
+   ```
+
+   A service that already runs has no `read_versions` rows after the migration, so the first run
+   after the upgrade rereads its whole feed, as for a switch. On a publisher that pruned its
+   outbox, that run stops `pruned` on every tick, and nothing is saved, until the service rebuilds
+   from a snapshot and calls `store.save`, as the snippet does.
+
 ## 0.16.0
 
 A subscriber can owe an effect outside its own database, such as an email or a call to another

@@ -39,6 +39,7 @@ export const bigints: ReadonlySet<string> = new Set([
   "outbox.pos",
   "deliveries.event_pos",
   "pruned_through.pos",
+  "read_versions.pending_after",
 ]);
 
 export interface ColumnShape {

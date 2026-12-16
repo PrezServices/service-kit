@@ -21,10 +21,14 @@ const filesUnder = (folder: string): string[] =>
 /** Modules written after 0.15.0. They have no old path, so the map of moves does not name them. */
 const writtenSince = [
   "adapters/d1/effects",
+  "adapters/d1/read-versions",
   "adapters/memory/effects",
+  "adapters/memory/read-versions",
   "adapters/workers/effect-sender",
   "events/effect-relay",
   "events/effects",
+  "events/read-versions",
+  "events/version-catch-up",
   "schemas/effect-row",
 ];
 

@@ -41,10 +41,18 @@
      stays keyed on (source, id), so an event applied at one version is a
      duplicate at the other.
    - x switches to version 2 once, in one deploy, from any point of the run, after
-     the publisher serves 2. The deploy restarts the backfill, which reads the
-     feed at version 2 from its start and gives each row to handle. That is the
-     catch-up for a copy the queue handed to the code that was not reading its
-     version: the old code acked the 2 copy and the new code acks the 1 copy.
+     the publisher serves 2. The deploy sets only the version x is configured to
+     read, reads. A second, persisted version, saved, is the one x last caught up
+     at, and starts at 1. The catch-up is an actor of its own, enabled while reads
+     is above saved: it reads the feed at version 2 from a stored cursor, cuAt, and
+     gives each row to handle. That is the catch-up for a copy the queue handed to
+     the code that was not reading its version: the old code acked the 2 copy and
+     the new code acks the 1 copy. At the end of the feed it sets saved to reads and
+     clears the cursor. It can be killed at any step, a restart, and then the next
+     run starts from the stored cursor, which is at or below where the run was,
+     because a run saves its cursor only when it stops.
+   - In this scenario x is registered from the start, so there is no join backfill: the
+     catch-up is the only reread of the feed.
    - x switches only when every event the publisher wrote before it served 2 has
      been applied or recorded. Such an event has a row at version 1 and none at
      version 2, so nothing can bring it back after x reads 2.
@@ -67,8 +75,10 @@
    VRows = "batch" writes every served version's row in one batch. "split" writes
    them in steps of their own. Unread = "ack" acks a copy of a version x does not
    read, with no claim. "claim" claims it first. "apply" takes it as if x read it.
-   Catchup = "backfill" restarts the backfill at the switch. "none" is the first
-   design: ack the copy and go on. Cutover = "settled" switches once the events
+   Catchup = "stored" runs the catch-up from a stored cursor and saves the version at
+   its end, and a kill restarts it. "none" is the first design: switch, ack the copy
+   and go on. "save-first" saves the version before the reread, so a kill leaves
+   nothing to restart. "no-restart" never runs a killed catch-up again. Cutover = "settled" switches once the events
    written before the window are applied or recorded. "any" switches at once.
    Retire = "no-reader" retires version 1 when x reads 2. "any" retires it at once.
    Not modelled: the queue's retention (a message gone after 24 hours on Workers
@@ -85,7 +95,9 @@ None == "none"
 \* joinPos before x has joined. A pos is a number, and TLC does not compare a number with a string.
 Never == 99
 Backfiller == "bf"
-Actors == Relays \cup {Backfiller}
+\* The catch-up after a switch: its pc is idle, run or, with Catchup = "no-restart", dead.
+Catcher == "cu"
+Actors == Relays \cup {Backfiller, Catcher}
 
 Versioned == Scenario = "versions"
 Subs == IF Versioned THEN {"x"} ELSE {"x", "y"}
@@ -113,7 +125,7 @@ Subjects == {"s1", "t1"}
 VARIABLES feed, joinPos, staged, st, everSent, nw, left, served,
           todo, runs, inflight, pc,
           queue, attempts, dlq, recorded,
-          inbox, applied, dups, proj, misread, reads, bfAt, faults
+          inbox, applied, dups, proj, misread, reads, saved, cuAt, bfAt, faults
 
 \* The publisher: the outbox rows in pos order, how long the feed was when x
 \* joined, the positions whose deliveries are not written yet (Rows = "after"
@@ -128,9 +140,10 @@ relayVars == <<todo, runs, inflight>>
 queueVars == <<queue, attempts, dlq, recorded>>
 \* The subscriber's inbox keys, how many times each event's effects ran (2 is
 \* "twice or more"), the events answered duplicate, its projection by subject,
-\* whether it ever ran the effects of a copy of a version it does not read, and
-\* the version it reads.
-handleVars == <<inbox, applied, dups, proj, misread, reads>>
+\* whether it ever ran the effects of a copy of a version it does not read, the
+\* version it is configured to read, the version it last caught up at and the
+\* catch-up's stored cursor.
+handleVars == <<inbox, applied, dups, proj, misread, reads, saved, cuAt>>
 vars == <<pubVars, relayVars, queueVars, handleVars, pc, bfAt, faults>>
 
 Absent == [seq |-> 0, deleted |-> FALSE, pii |-> FALSE]
@@ -147,7 +160,7 @@ Init ==
   /\ todo = [r \in Relays |-> {}]
   /\ runs = [r \in Relays |-> 0]
   /\ inflight = [r \in Relays |-> None]
-  /\ pc = [a \in Actors |-> "idle"]
+  /\ pc = [a \in Actors |-> IF Versioned /\ a = Backfiller THEN "done" ELSE "idle"]
   /\ queue = {Copy(f, 1) : f \in Others}
   /\ attempts = [c \in Copies |-> 0]
   /\ dlq = {}
@@ -158,6 +171,8 @@ Init ==
   /\ proj = [s \in Subjects |-> Absent]
   /\ misread = FALSE
   /\ reads = 1
+  /\ saved = 1
+  /\ cuAt = 0
   /\ bfAt = 0
   /\ faults = 0
 
@@ -393,7 +408,7 @@ Receive(c) ==
              ELSE /\ attempts' = [attempts EXCEPT ![c] = @ + 1]
                   /\ UNCHANGED <<queue, dlq>>
         /\ UNCHANGED <<inbox, applied, dups, proj, misread>>
-  /\ UNCHANGED <<pubVars, relayVars, recorded, pc, bfAt, reads>>
+  /\ UNCHANGED <<pubVars, relayVars, recorded, pc, bfAt, reads, saved, cuAt>>
 
 \* The dlq consumer.
 Record ==
@@ -412,23 +427,21 @@ Settled ==
     (feed[k].ver = 1 /\ ~(\E j \in 1..Len(feed) : feed[j].ev = feed[k].ev /\ feed[j].ver = 2))
       => Accounted(feed[k].ev)
 
-\* The deploy that makes x read version 2. With Catchup = "backfill" it restarts
-\* the backfill from the start of the feed.
+\* The deploy that makes x read version 2. It sets the configured version and nothing
+\* else, so the version x saved stays 1 until a catch-up has read the feed at 2. With
+\* Catchup = "none" there is no catch-up and the deploy saves the version too.
 Switch ==
   /\ Versioned
   /\ reads = 1
   /\ 2 \in served
   /\ (Cutover = "any" \/ Settled)
   /\ reads' = 2
-  /\ IF Catchup = "backfill"
-       THEN /\ pc' = [pc EXCEPT ![Backfiller] = "idle"]
-            /\ bfAt' = 0
-       ELSE UNCHANGED <<pc, bfAt>>
-  /\ UNCHANGED <<pubVars, relayVars, queueVars, inbox, applied, dups, proj, misread, faults>>
+  /\ saved' = IF Catchup = "none" THEN 2 ELSE saved
+  /\ UNCHANGED <<pubVars, relayVars, queueVars, pc, bfAt, inbox, applied, dups, proj, misread, cuAt, faults>>
 
 -----------------------------------------------------------------------------
-\* The join backfill, and the catch-up after the switch. It reads the feed at the
-\* version x reads: a row of another version is not in what it gets.
+\* The join backfill. It reads the feed at the version x reads: a row of another version
+\* is not in what it gets.
 
 BackfillStart ==
   /\ pc[Backfiller] = "idle"
@@ -443,7 +456,7 @@ BackfillStep ==
        THEN Handle(feed[bfAt + 1])
        ELSE UNCHANGED <<inbox, applied, dups, proj, misread>>
   /\ bfAt' = bfAt + 1
-  /\ UNCHANGED <<pubVars, relayVars, queueVars, pc, faults, reads>>
+  /\ UNCHANGED <<pubVars, relayVars, queueVars, pc, faults, reads, saved, cuAt>>
 
 BackfillEnd ==
   /\ pc[Backfiller] = "run"
@@ -452,11 +465,57 @@ BackfillEnd ==
   /\ UNCHANGED <<pubVars, relayVars, queueVars, handleVars, bfAt, faults>>
 
 -----------------------------------------------------------------------------
-\* Every actor has finished and both queues are empty.
+\* The catch-up after the switch: a run of the feed at the version x reads, from the
+\* stored cursor, while x is configured for a version above the one it saved. A row of
+\* another version is not in what it gets.
+
+CatchStart ==
+  /\ Versioned
+  /\ Catchup # "none"
+  /\ pc[Catcher] = "idle"
+  /\ reads > saved
+  /\ pc' = [pc EXCEPT ![Catcher] = "run"]
+  /\ saved' = IF Catchup = "save-first" THEN reads ELSE saved
+  /\ UNCHANGED <<pubVars, relayVars, queueVars, inbox, applied, dups, proj, misread, reads, cuAt, bfAt, faults>>
+
+CatchStep ==
+  /\ pc[Catcher] = "run"
+  /\ cuAt < Len(feed)
+  /\ IF feed[cuAt + 1].ver = reads
+       THEN Handle(feed[cuAt + 1])
+       ELSE UNCHANGED <<inbox, applied, dups, proj, misread>>
+  /\ cuAt' = cuAt + 1
+  /\ UNCHANGED <<pubVars, relayVars, queueVars, pc, bfAt, faults, reads, saved>>
+
+\* The end of the feed: the version is saved and the cursor cleared in one write.
+CatchEnd ==
+  /\ pc[Catcher] = "run"
+  /\ cuAt = Len(feed)
+  /\ pc' = [pc EXCEPT ![Catcher] = "idle"]
+  /\ saved' = reads
+  /\ cuAt' = 0
+  /\ UNCHANGED <<pubVars, relayVars, queueVars, inbox, applied, dups, proj, misread, reads, bfAt, faults>>
+
+\* The run stops where it is: a restart, a budget, a retryable event. Its cursor was saved
+\* at some point at or below where it was, so the next run starts there. A fault.
+\* Catchup = "no-restart": nothing runs it again.
+CatchKill ==
+  /\ pc[Catcher] = "run"
+  /\ faults < MaxFaults
+  /\ pc' = [pc EXCEPT ![Catcher] = IF Catchup = "no-restart" THEN "dead" ELSE "idle"]
+  /\ cuAt' \in 0..cuAt
+  /\ faults' = faults + 1
+  /\ UNCHANGED <<pubVars, relayVars, queueVars, inbox, applied, dups, proj, misread, reads, saved, bfAt>>
+
+-----------------------------------------------------------------------------
+\* Every actor has finished and both queues are empty. The catch-up is not running, and
+\* either x saved the version it reads or the catch-up is dead and nothing will run it.
 Quiet ==
   /\ PubDone
   /\ \A r \in Relays : pc[r] = "done"
   /\ pc[Backfiller] = "done"
+  /\ pc[Catcher] # "run"
+  /\ (saved = reads \/ pc[Catcher] = "dead")
   /\ queue = {}
   /\ dlq = {}
 
@@ -471,6 +530,7 @@ Next ==
   \/ Record
   \/ Switch
   \/ BackfillStart \/ BackfillStep \/ BackfillEnd
+  \/ CatchStart \/ CatchStep \/ CatchEnd \/ CatchKill
 
 Spec == Init /\ [][Next]_vars
 
