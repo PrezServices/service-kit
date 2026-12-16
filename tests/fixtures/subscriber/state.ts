@@ -64,4 +64,5 @@ export const emptyState = async (binding: D1Binding): Promise<void> => {
   await db.run(sql`delete from inbox`);
   await db.run(sql`delete from dead_letters`);
   await db.run(sql`delete from effects`);
+  await db.run(sql`delete from read_versions`);
 };

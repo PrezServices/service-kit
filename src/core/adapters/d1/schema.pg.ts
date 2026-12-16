@@ -94,6 +94,18 @@ export const inbox = pgTable(
   (table) => [primaryKey({ columns: [table.source, table.eventId] })],
 );
 
+export const readVersions = pgTable(
+  "read_versions",
+  {
+    source: text("source").notNull(),
+    type: text("type").notNull(),
+    version: integer("version"),
+    pendingVersion: integer("pending_version"),
+    pendingAfter: integer("pending_after").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.source, table.type] })],
+);
+
 export const effects = pgTable(
   "effects",
   {

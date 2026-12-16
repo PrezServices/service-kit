@@ -229,7 +229,11 @@ console.log(moves.length + " moved modules import at their new path, and at no o
 import { createD1EffectStore } from "${name}/core/adapters/d1/effects";
 import { type D1Binding, openDatabase } from "${name}/core/adapters/d1/database";
 import { createD1Inbox } from "${name}/core/adapters/d1/inbox";
+import { createD1ReadVersions } from "${name}/core/adapters/d1/read-versions";
+import { createFeedReader } from "${name}/core/adapters/workers/feed-reader";
 import { createHttpEffectSender } from "${name}/core/adapters/workers/effect-sender";
+import { createBackfill } from "${name}/core/events/backfill";
+import { createVersionCatchUp } from "${name}/core/events/version-catch-up";
 import {
   createEffectRelay,
   createEffectRelayJob,
@@ -275,6 +279,16 @@ export const relayJob = createEffectRelayJob(
   }),
 );
 export const relayCron: string = effectRelayCron;
+
+// The catch-up after a switch of version: it rereads the feed of a publisher at the reads that are
+// due, through a service binding to the publisher.
+declare const publisher: { fetch(request: Request): Promise<Response> };
+export const catchUp = createVersionCatchUp({
+  source: "people",
+  reads: [{ type: "user.created", version: 2 }],
+  store: createD1ReadVersions(database),
+  backfillFor: (due) => createBackfill({ feed: createFeedReader(publisher, due), handle }),
+});
 
 createHandle({
   inbox: createD1Inbox(database),

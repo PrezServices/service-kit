@@ -115,6 +115,27 @@ export const inbox = sqliteTable(
 );
 
 /**
+ * The version of each event type a subscriber has caught up at, one row for each `(source, type)`.
+ * `version` is the version the subscriber's catch-up last finished at. A type with no row, or a row
+ * with no `version`, has never caught up, and a subscriber that now reads a newer version than
+ * `version` has switched: the catch-up rereads the feed at the version it reads, and only at the
+ * end of the feed does it save that version. `pending_version` and `pending_after` are a catch-up
+ * that stopped before the end of the feed: the version it was reading and the `pos` of the last
+ * event it dealt with. A run that finishes sets `version` and clears both.
+ */
+export const readVersions = sqliteTable(
+  "read_versions",
+  {
+    source: text("source").notNull(),
+    type: text("type").notNull(),
+    version: integer("version"),
+    pendingVersion: integer("pending_version"),
+    pendingAfter: integer("pending_after").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.source, table.type] })],
+);
+
+/**
  * The effects a subscriber owes to something outside its own database, one row for each
  * `(source, event_id, effect)`: the event that asked for it, and a name that tells it from the other
  * effects of the same event. `handle` inserts the row in the batch that claims the event, gated on
