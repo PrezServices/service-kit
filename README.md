@@ -81,7 +81,7 @@ The package has no root export. Each module has its own path, and a path that is
 
 | Path                                     | What is there                                                        |
 | ---------------------------------------- | -------------------------------------------------------------------- |
-| `@prez.services/service-kit/core/events/<name>` | The event modules: `outbox`, `relay`, `delivery`, `event-versions`, `queue-names`, `backoff`, `inbox`, `projection`, `rebuild`, `backfill`, `snapshot`, `dead-letters`, `effects` and `effect-relay`. |
+| `@prez.services/service-kit/core/events/<name>` | The event modules: `outbox`, `relay`, `delivery`, `event-versions`, `queue-names`, `backoff`, `inbox`, `projection`, `rebuild`, `backfill`, `version-catch-up`, `read-versions`, `snapshot`, `dead-letters`, `effects` and `effect-relay`. |
 | `.../core/http/<name>`                   | The request modules: `serve`, `handle`, `principal`, `api-keys`, `rate-limit`, `paging`, `contract-access` and `webhooks`. |
 | `.../core/jobs/<name>`                   | The job modules: `job`, `scheduled`, `prune` and `clock`.            |
 | `.../core/shared/<name>`                 | The modules the rest build on: `ports`, `unit-of-work`, `result`, `failure`, `ids` and `same-text`, and the structured logger, `shared/log/log`. |
@@ -200,6 +200,34 @@ target being down, and the kit keeps it in a table, `effects`, beside the inbox:
   to pending, so the relay sends them again with the key they had.
 
 The rules are the TLA+ model `formal/ConsumerEffects.tla`, which `make formal` checks.
+
+## Catching up after a switch of version
+
+A publisher that serves two versions of an event type sends each event twice, once at each version,
+and a subscriber applies the copy of the version it reads and acks the other. When the subscriber
+switches from version 1 to version 2, the copy at version 2 may have come before the switch and the
+copy at version 1 after it, and both were acked unread. The event is then never applied. The kit
+makes the subscriber reread the feed at the new version by itself, so no one has to run a backfill
+by hand after a switch:
+
+- `createVersionCatchUp({ source, reads, store, backfillFor })` takes the versions the subscriber
+  reads now, the `read_versions` table through `createD1ReadVersions` (or
+  `createMemoryReadVersions`), and `backfillFor(reads)`, which builds a `createBackfill` over a feed
+  reader for just those reads. A run is called with a logger, from the cron or from the Worker's
+  start, and does nothing when every type's saved version is the one it reads: the feed is not read.
+- A type whose saved version is older, or that has no row, is caught up from the stored cursor, or
+  from the start of the feed when none is stored for that version. A subscriber's first run has no
+  row, so it rereads the feed once.
+- The saved version is written only when the reread reaches the end of the feed. A run that stops
+  at its budget, at a `retryable` event or at a feed error stores the position it reached and goes
+  on from it the next time, and a run that was killed starts from the position the run before it
+  stored. The inbox absorbs the events the queue delivered meanwhile.
+- A `pruned` feed is returned as it is and nothing is saved: rebuild from a snapshot, then save the
+  versions with `store.save(source, reads)`.
+
+The service adds the `read_versions` table of the kit to its migrations (`drizzle-kit generate`
+against the kit's schemas). The rules are in `formal/EventDelivery.tla`, which `make formal` checks:
+saving the version before the reread, or never running a killed catch-up again, each lose an event.
 
 ## What the package ships and what a service keeps
 
