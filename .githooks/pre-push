@@ -20,6 +20,42 @@ stamps="$common/verified-shas"
 clean() { git -C "$top" diff --quiet && git -C "$top" diff --cached --quiet; }
 stamped() { [ -f "$stamps" ] && grep -qx "$1" "$stamps"; }
 
+# Blocks commits that loosen the gate (skips, timeouts, suppressions, weaker
+# test tiers, edited gate scripts) unless they carry the owner's approval
+# trailer. Runs the detector as the remote's default branch has it, so a commit
+# being pushed cannot change the judge; the checkout's copy is used only when
+# the remote does not have one yet (first rollout). Fails closed: a missing
+# python3 or detector, or any exit other than 0 or 1, blocks the push.
+gate_loosening() {
+  det="$top/.githooks/gate_loosening.py"
+  remote_det="refs/remotes/$1/HEAD:.githooks/gate_loosening.py"
+  tmpdet=
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "verify-gate: python3 not found, so the gate-loosening check cannot run; install python3" >&2
+    return 1
+  fi
+  if git -C "$top" cat-file -e "$remote_det" 2>/dev/null; then
+    tmpdet=$(mktemp "${TMPDIR:-/tmp}/gate_loosening.XXXXXX") || return 1
+    if ! git -C "$top" cat-file blob "$remote_det" > "$tmpdet"; then
+      rm -f "$tmpdet"
+      echo "verify-gate: could not read the remote's gate_loosening.py; push blocked" >&2
+      return 1
+    fi
+    det=$tmpdet
+  elif [ ! -f "$det" ]; then
+    echo "verify-gate: $det is missing, so the gate-loosening check cannot run; restore it" >&2
+    return 1
+  fi
+  python3 "$det" --repo "$top" --remote "$1" "$2"
+  grc=$?
+  [ -z "$tmpdet" ] || rm -f "$tmpdet"
+  [ "$grc" -eq 0 ] && return 0
+  if [ "$grc" -ne 1 ]; then
+    echo "verify-gate: the gate-loosening check failed to run (exit $grc); push blocked" >&2
+  fi
+  return 1
+}
+
 verify_head() {
   vh=$(git -C "$top" rev-parse HEAD) || return 1
   if stamped "$vh"; then echo "verify-gate: $vh is already verified" >&2; return 0; fi
@@ -52,6 +88,7 @@ while read -r lref lsha rref rsha; do
   [ -n "${lsha:-}" ] || continue
   [ "$lsha" = "$ZERO" ] && continue
   sha=$(git rev-parse -q --verify "$lsha^{commit}") || continue
+  gate_loosening "${1:-origin}" "$sha" || { rc=1; continue; }
   stamped "$sha" && continue
   if [ "$sha" = "$head" ]; then
     verify_head || rc=1
